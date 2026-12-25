@@ -18,3 +18,4 @@ File `RandomSeries.lean`. Paper pp. 1992 and 1995. Lemma 2 of the paper speaks o
 * In `exists_independent_groups` the variable `Yₖ` is the minimum of `capFunctional` and of `cap Qₖ`, so that the bound
   `Yₖ ≤ cap Qₖ` holds for every realisation.
 * `exists_term_le` gives the bound `1` (the computation gives `1 / d`).
+* `exists_colouring` is not proved by recursion: it is the theorem `SimpleGraph.colorable_succ_of_forall_exists_card_le` of Tau Ceti, applied to `SimpleGraph.fromRel`.

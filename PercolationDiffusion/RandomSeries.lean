@@ -7,6 +7,7 @@ module
 
 public import PercolationDiffusion.Admissible
 public import TauCeti.Probability.IndependentSeries.ThreeSeries
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Degeneracy
 
 /-!
 # Lemma 2 and Lemma 4: the series `W(A_𝒫, τ)` as a random variable
@@ -29,34 +30,22 @@ namespace PD
 variable {d : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (Space d)}
   {φ ν : Space d → ℝ} {a : ℕ → Space d} {ℓ : ℕ → ℝ}
 
-/-- Greedy colouring: if every `k` is related to at most `n` indices, the indices can be divided
-into `n + 1` groups such that different related indices are in different groups. -/
+/-- Colouring of a graph of bounded degree: if every `k` is related to at most `n` indices, the
+indices can be divided into `n + 1` groups such that different related indices are in different
+groups. -/
 theorem exists_colouring {r : ℕ → ℕ → Prop} (hsymm : ∀ j k, r j k → r k j) {n : ℕ}
     (hn : ∀ k, {j | r j k}.encard ≤ n) :
     ∃ g : ℕ → Fin (n + 1), ∀ j k, j ≠ k → r j k → g j ≠ g k := by
-  have step (k : ℕ) (f : (j : ℕ) → j < k → Fin (n + 1)) :
-      ∃ c : Fin (n + 1), ∀ j (hj : j < k), r j k → f j hj ≠ c := by
-    have hfin : {j | r j k}.Finite := finite_of_encard_le_coe (hn k)
-    have hcard : hfin.toFinset.card ≤ n := by
-      have := hn k
-      rw [hfin.encard_eq_coe_toFinset_card] at this
-      exact_mod_cast this
-    let S := hfin.toFinset.image fun j ↦ if h : j < k then f j h else 0
-    have hS : S.card < (Finset.univ : Finset (Fin (n + 1))).card := by
-      rw [Finset.card_univ, Fintype.card_fin]
-      exact Nat.lt_succ_of_le (Finset.card_image_le.trans hcard)
-    obtain ⟨c, -, hc⟩ := Finset.exists_mem_notMem_of_card_lt_card hS
-    refine ⟨c, fun j hj hr hjc ↦ hc (Finset.mem_image.2 ⟨j, hfin.mem_toFinset.2 hr, ?_⟩)⟩
-    simp [hj, hjc]
-  choose c hc using step
-  let g : ℕ → Fin (n + 1) := WellFounded.fix Nat.lt_wfRel.wf c
-  have hg (k : ℕ) : g k = c k fun j _ ↦ g j := WellFounded.fix_eq _ c k
-  have key (j k : ℕ) (hjk : j < k) (hr : r j k) : g j ≠ g k := by
-    rw [hg k]; exact hc k (fun j _ ↦ g j) j hjk hr
-  refine ⟨g, fun j k hjk hr ↦ ?_⟩
-  rcases hjk.lt_or_gt with h | h
-  · exact key j k h hr
-  · exact (key k j h (hsymm _ _ hr)).symm
+  classical
+  let G : SimpleGraph ℕ := .fromRel r
+  have hG : G.Colorable (n + 1) := by
+    refine G.colorable_succ_of_forall_exists_card_le fun s ⟨v, hv⟩ ↦ ⟨v, hv, ?_⟩
+    have h : (({w ∈ s | G.Adj v w} : Finset ℕ) : Set ℕ).encard ≤ n :=
+      (encard_le_encard fun w hw ↦ (Finset.mem_filter.1 hw).2.2.elim (hsymm v w) id).trans (hn v)
+    rw [encard_coe_eq_coe_finsetCard] at h
+    exact_mod_cast h
+  obtain ⟨g⟩ := hG
+  exact ⟨g, fun j k hjk hr ↦ g.valid ⟨hjk, .inl hr⟩⟩
 
 /-- A series of independent random variables with values in `[0, ∞]` is finite with probability `0`
 or `1`, if its terms are finite. -/

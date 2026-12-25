@@ -60,7 +60,7 @@ A corrected version of the paper is [`fixed/percolation_diffusion_fixed.pdf`](fi
 
 **No `sorry`.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`, and have no hypothesis from the literature. The 20 theorems of
 [`comparator/challenge.json`](comparator/challenge.json) are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`PercolationDiffusionChallenge.lean`](PercolationDiffusionChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (10388 lines, 23 files) builds without warnings with the Mathlib standard
+[`PercolationDiffusionChallenge.lean`](PercolationDiffusionChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (10377 lines, 23 files) builds without warnings with the Mathlib standard
 linter set, and `#lint` reports no error; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 ## Building

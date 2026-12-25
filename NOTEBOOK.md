@@ -24,7 +24,7 @@ Mistakes, clarifications and simplifications found while the paper was formalize
 ## Changes of the argument
 1. **Lemma 1 (p. 1992).** The paper quotes it, from Aikawa and from Gardiner and Ghergu. The proof here is new and does not use minimal thinness, which is in none of the libraries. (⇐) with Green potentials and the harmonic
    measure of the set `T`. (⇒) with the limit measure of approximating Green potentials and the differentiation of measures on the sphere.
-2. **Lemma 2 (p. 1992).** The paper asserts that the partition of the cubes into groups exists, because the Whitney distance is bounded. Here a greedy colouring of the graph "`Q̂ⱼ` meets `Q̂ₖ`" gives it, for every
+2. **Lemma 2 (p. 1992).** The paper asserts that the partition of the cubes into groups exists, because the Whitney distance is bounded. Here a colouring of the graph "`Q̂ⱼ` meets `Q̂ₖ`", which has bounded degree, gives it (theorem of Tau Ceti), for every
    Whitney decomposition. SIMPLIFICATION: the zero–one law of Kolmogorov is used in the form for a countable index set and the cofinite filter, so the cubes of a group need not be enumerated.
 3. **Lemma 3, lower bound (p. 1994).** The argument is that of the paper: sub-cubes `Q'`, concentric cubes `Q''`, one point of the process in each, and the quasi-additivity (18) after a scaling. The differences: the balls have
    radius `ηφ₀` (Correction 1), and the scaling factor and the number of subdivisions are chosen accordingly. The quasi-additivity (18), quoted from Aikawa and Borichev, is proved for balls.

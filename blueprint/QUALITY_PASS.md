@@ -7,9 +7,9 @@ by the coordinator after the merges. The complete formalization before the pass 
 * No `sorry`, `admit`, `axiom`, `native_decide`, `set_option`, `nolint` or `maxHeartbeats` in `PercolationDiffusion/` (`grep`).
 * The axioms of the 20 main theorems are `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`).
 * `scripts/lbuild PercolationDiffusion`: no errors, no warnings, with the Mathlib standard linter set.
-* `#lint in PercolationDiffusion` (14 linters): 0 errors in 467 declarations and 396 automatically generated ones.
+* `#lint in PercolationDiffusion` (14 linters): 0 errors in 467 declarations and 397 automatically generated ones.
 * `linter.flexible`, switched on for one full build: no warnings. (A deliberate violation in one file was reported.)
-* 23 files, 10388 lines, at most 100 characters in a line. The longest proofs are `exists_mul_le_lintegral_capacity` and `exists_tsum_mul_lt_harmonic`, 85 lines each. Before the pass
+* 23 files, 10377 lines, at most 100 characters in a line. The longest proofs are `exists_mul_le_lintegral_capacity` and `exists_tsum_mul_lt_harmonic`, 85 lines each. Before the pass
   19 proofs had more than 100 lines, the longest one 196.
 * `scripts/check_statements.py scaffold-reviewed`: no public statement changed since the reviews. `scripts/check_binders.py`: 0 binders to review.
 * `scripts/NatBinders.lean`: in the 20 main statements and in the 45 statements and definitions examined, only dimensions and indices are natural numbers.
@@ -22,7 +22,9 @@ Now taken from the libraries:
 * GreenApprox: `TauCeti.setIntegral_ball_comp_add_right`, `setIntegral_ball_eq_setIntegral_ball_zero_add`, `tendsto_const_mul_nhdsGT_zero`.
 * LemmaOneIf: `exists_abs_ballGreenKernel_le`, `locallyIntegrable_newtonianKernel`. TheoremOne: `lintegral_eq_lintegral_toSphere_lintegral_Ioi`.
 
-Kept after a search without result: among others `exists_colouring`, `measure_tsum_ne_top_eq_zero_or_one`, `exists_weak_limit`, `contDiff_laplacian`, `dist_le_sqrt_mul_of_forall_abs_le`.
+* RandomSeries: `exists_colouring` from the Tau Ceti theorem `SimpleGraph.colorable_succ_of_forall_exists_card_le` (the first search had missed it).
+
+Kept after a search without result: among others `measure_tsum_ne_top_eq_zero_or_one`, `exists_weak_limit`, `contDiff_laplacian`, `dist_le_sqrt_mul_of_forall_abs_le`.
 `exact?` ended with a timeout for six statements, so for these the search is not a proof of absence. `Poisson.measure_apply_ne_zero` has a version in `Poisson/Laplace` of Tau Ceti, a module that is not
 compiled in the common store. A few private helpers of `LemmaOneIf.lean` were not searched one by one.
 

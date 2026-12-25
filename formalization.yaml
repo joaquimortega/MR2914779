@@ -26,7 +26,7 @@ project:
     potentials and the differentiation of measures on the sphere. The quasi-additivity of capacity for separated
     balls (Aikawa–Borichev) is proved. The independence of the capacities in distant cubes comes from the
     independence of the restrictions of the Poisson process, with a measurable version of the capacity of
-    the archipelago; the groups of cubes come from a greedy colouring. The Wiener criterion at infinity is
+    the archipelago; the groups of cubes come from a colouring of a graph of bounded degree. The Wiener criterion at infinity is
     proved by scaling.
 
     The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records the
@@ -80,7 +80,7 @@ status:
     criterion (the lemmas are stated with the series W(A,τ)); the equality of the dual definition of capacity with
     the classical one; the hitting probability of Brownian motion (the paper
     defines avoidability by harmonic measure); the measurability of the event "avoidable" (percolation means nonzero outer probability);
-    the remarks of p. 1991 on the intensity (1-t)^(-d). About 10388 lines in PercolationDiffusion/ (23
+    the remarks of p. 1991 on the intensity (1-t)^(-d). About 10377 lines in PercolationDiffusion/ (23
     files); no sorry, axiom or native_decide; no linter warning with the Mathlib standard set; 20 main theorems
     checked by lake comparator.
   sorry_count: 0
