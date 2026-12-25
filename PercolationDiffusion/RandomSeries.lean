@@ -5,24 +5,18 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import PercolationDiffusion.PropositionOne
+public import PercolationDiffusion.Admissible
 public import TauCeti.Probability.IndependentSeries.ThreeSeries
 
 /-!
 # Lemma 2 and Lemma 4: the series `W(A_𝒫, τ)` as a random variable
 
-The cubes are divided into finitely many groups, such that the sets `Q̂` of the cubes of one group
-are disjoint. The terms of the series that belong to one group are independent and uniformly
-bounded; the zero-one law of Kolmogorov gives Lemma 2, and the three-series theorem gives Lemma 4.
-Blueprint: `blueprint/M09_RandomSeries.md`.
-
-## Implementation notes
-
-* The zero-one law uses Mathlib's form of Kolmogorov's law for an arbitrary index type and the
-  cofinite filter, so no enumeration of the index type is needed.
-* In `exists_independent_groups` the variable `Yₖ` is the minimum of `capFunctional` and of
-  `cap Qₖ`, so that the bound `Yₖ ≤ cap Qₖ` holds for every realisation.
-* `exists_term_le` gives the bound `1` (the computation gives `1 / d`).
+The event `W(A_𝒫, τ) < ∞` has probability `0` or `1` (`lemma2`, Lemma 2 of the paper in terms of
+the series (13)), and it has probability `1` if and only if `𝔼 [W(A_𝒫, τ)] < ∞` (`lemma4`,
+Lemma 4). The cubes are divided into finitely many groups, such that the sets `Q̂` of the cubes of
+one group are disjoint. The terms of the series that belong to one group are independent and
+uniformly bounded; the zero-one law of Kolmogorov gives Lemma 2, and the three-series theorem gives
+Lemma 4. Blueprint: `blueprint/M09_RandomSeries.md`.
 -/
 
 @[expose] public noncomputable section
@@ -40,7 +34,6 @@ into `n + 1` groups such that different related indices are in different groups.
 theorem exists_colouring {r : ℕ → ℕ → Prop} (hsymm : ∀ j k, r j k → r k j) {n : ℕ}
     (hn : ∀ k, {j | r j k}.encard ≤ n) :
     ∃ g : ℕ → Fin (n + 1), ∀ j k, j ≠ k → r j k → g j ≠ g k := by
-  classical
   have step (k : ℕ) (f : (j : ℕ) → j < k → Fin (n + 1)) :
       ∃ c : Fin (n + 1), ∀ j (hj : j < k), r j k → f j hj ≠ c := by
     have hfin : {j | r j k}.Finite := finite_of_encard_le_coe (hn k)
@@ -71,7 +64,6 @@ theorem measure_tsum_ne_top_eq_zero_or_one {ι : Type*} [Countable ι] {X : ι �
     (hX : ∀ k, Measurable (X k))
     (hind : iIndepFun X P) (hfin : ∀ k ω, X k ω ≠ ∞) :
     P {ω | ∑' k, X k ω ≠ ∞} = 0 ∨ P {ω | ∑' k, X k ω ≠ ∞} = 1 := by
-  classical
   have := hind.isProbabilityMeasure
   let s : ι → MeasurableSpace Ω := fun i ↦ MeasurableSpace.comap (X i) inferInstance
   refine measure_zero_or_one_of_measurableSet_limsup (s := s) (f := cofinite)
@@ -158,7 +150,7 @@ theorem exists_term_le (hd : 3 ≤ d) :
   set r := √d * ℓ k
   have hr0 : 0 < r := mul_pos (by linarith) hℓ
   have hsub : A ∩ cube (a k) (ℓ k) ⊆ closedBall (a k) r := fun x hx ↦
-    dist_le_of_mem_cube hx.2 fun i ↦ ⟨le_rfl, by linarith⟩
+    dist_le_of_mem_cube hx.2 (corner_mem_cube _ hℓ.le)
   have hcap : capacity (A ∩ cube (a k) (ℓ k)) ≤ ENNReal.ofReal (r ^ (d - 2)) :=
     (capacity_mono hsub).trans_eq (capacity_closedBall hd hr0.le _)
   refine (mul_le_mul_right hcap _).trans ?_
@@ -207,6 +199,63 @@ theorem exists_independent_groups {D : Set (Space d)} (hD : IsOpen D)
       (fun k : {k // g k = i} ↦ F k) fun k ↦ hF k
     simpa only [Function.comp_def, F, capFunctional_restrict_hatSet] using h
 
+/-- A finite sum of measurable functions with values in `[0, ∞]`, each finite with probability `0`
+or `1`, is finite with probability `0` or `1`. -/
+private lemma measure_sum_ne_top_eq_zero_or_one [IsProbabilityMeasure P] {ι : Type*} [Fintype ι]
+    {S : ι → Ω → ℝ≥0∞} (hS : ∀ i, Measurable (S i))
+    (h01 : ∀ i, P {ω | S i ω ≠ ∞} = 0 ∨ P {ω | S i ω ≠ ∞} = 1) :
+    P {ω | ∑ i, S i ω ≠ ∞} = 0 ∨ P {ω | ∑ i, S i ω ≠ ∞} = 1 := by
+  by_cases h0 : ∃ i, P {ω | S i ω ≠ ∞} = 0
+  · obtain ⟨i, hi⟩ := h0
+    refine Or.inl (measure_mono_null (fun ω hω ↦ ?_) hi)
+    exact ENNReal.sum_ne_top.1 hω i (Finset.mem_univ _)
+  push Not at h0
+  have h1 : ∀ᵐ ω ∂P, ∀ i, S i ω ≠ ∞ := by
+    rw [ae_all_iff]
+    intro i
+    have hm : MeasurableSet {ω | S i ω ≠ ∞} := (hS i (measurableSet_singleton ∞)).compl
+    exact (mem_ae_iff_prob_eq_one hm).2 ((h01 i).resolve_left (h0 i))
+  refine Or.inr ?_
+  have h2 : ∀ᵐ ω ∂P, ω ∈ {ω | ∑ i, S i ω ≠ ∞} := by
+    filter_upwards [h1] with ω hω
+    exact ENNReal.sum_ne_top.2 fun i _ ↦ hω i
+  have hm : MeasurableSet {ω | ∑ i, S i ω ≠ ∞} :=
+    ((Finset.measurable_fun_sum _ fun i _ ↦ hS i) (measurableSet_singleton ∞)).compl
+  exact (mem_ae_iff_prob_eq_one hm).1 h2
+
+/-- A series of uniformly bounded random variables with values in `[0, ∞]` that are independent in
+each of finitely many groups is finite with probability `0` or `1`, and it is finite almost surely
+if and only if its expected value is finite. -/
+private lemma tsum_zero_one_of_independent_groups [IsProbabilityMeasure P] {ι κ : Type*}
+    [Countable ι] [Finite κ] {X : ι → Ω → ℝ≥0∞} (hX : ∀ k, Measurable (X k)) {B : ℝ≥0}
+    (hB : ∀ k ω, X k ω ≤ B) (g : ι → κ)
+    (hind : ∀ i, iIndepFun (fun k : {k // g k = i} ↦ X k) P) :
+    (P {ω | ∑' k, X k ω ≠ ∞} = 0 ∨ P {ω | ∑' k, X k ω ≠ ∞} = 1) ∧
+      (∫⁻ ω, ∑' k, X k ω ∂P ≠ ∞ ↔ ∀ᵐ ω ∂P, ∑' k, X k ω ≠ ∞) := by
+  have := Fintype.ofFinite κ
+  let S : κ → Ω → ℝ≥0∞ := fun i ω ↦ ∑' k : {k // g k = i}, X k ω
+  have hSm (i : κ) : Measurable (S i) := Measurable.tsum fun k ↦ hX k
+  have hXS (ω : Ω) : ∑' k, X k ω = ∑ i, S i ω := by
+    rw [← (Equiv.sigmaFiberEquiv g).tsum_eq,
+      Summable.tsum_sigma' (fun _ ↦ CompleteLattice.summable) CompleteLattice.summable,
+      tsum_fintype]
+    rfl
+  simp only [hXS]
+  constructor
+  · exact measure_sum_ne_top_eq_zero_or_one hSm fun i ↦
+      measure_tsum_ne_top_eq_zero_or_one (X := fun k : {k // g k = i} ↦ X k)
+        (fun k ↦ hX k) (hind i) fun k ω ↦ ((hB _ ω).trans_lt ENNReal.coe_lt_top).ne
+  have hSsum : Measurable fun ω ↦ ∑ i, S i ω := Finset.measurable_fun_sum _ fun i _ ↦ hSm i
+  refine ⟨fun h ↦ (ae_lt_top' hSsum.aemeasurable h).mono fun ω hω ↦ hω.ne, fun h ↦ ?_⟩
+  rw [lintegral_finsetSum _ fun i _ ↦ hSm i]
+  refine ENNReal.sum_ne_top.2 fun i _ ↦ ?_
+  simp only [S]
+  rw [lintegral_tsum fun k : {k // g k = i} ↦ (hX k).aemeasurable]
+  refine tsum_lintegral_ne_top_of_ae (X := fun k : {k // g k = i} ↦ X k)
+    (fun k ↦ hX k) (hind i) (B := B) (fun k ω ↦ hB _ ω) ?_
+  filter_upwards [h] with ω hω
+  exact ENNReal.sum_ne_top.1 hω i (Finset.mem_univ _)
+
 /-- Lemmas 2 and 4 for a general family of compact sets and a general sequence of weights `wₖ` with
 `wₖ cap Qₖ` bounded: the series `∑ wₖ cap (A_𝒫 ∩ Qₖ)` is finite with probability `0` or `1`, and it
 is finite almost surely if and only if its expected value is finite. -/
@@ -224,59 +273,19 @@ theorem tsum_mul_capacity_zero_one {D : Set (Space d)} (hD : IsOpen D)
   obtain ⟨g, Y, hYm, hYae, hYle, hind⟩ :=
     exists_independent_groups hD hφ hN hΛ hQ hK hn
   let X : ℕ → Ω → ℝ≥0∞ := fun k ω ↦ w k * Y k ω
-  have hXm (k : ℕ) : Measurable (X k) := (hYm k).const_mul _
-  have hXB (k : ℕ) (ω : Ω) : X k ω ≤ B := (mul_le_mul_right (hYle k ω) _).trans (hw k)
-  let S : Fin (n + 1) → Ω → ℝ≥0∞ := fun i ω ↦ ∑' k : {k // g k = i}, X k ω
-  have hSm (i : Fin (n + 1)) : Measurable (S i) := Measurable.tsum fun k ↦ hXm k
-  have hXS (ω : Ω) : ∑' k, X k ω = ∑ i, S i ω := by
-    rw [← (Equiv.sigmaFiberEquiv g).tsum_eq,
-      Summable.tsum_sigma' (fun _ ↦ CompleteLattice.summable) CompleteLattice.summable,
-      tsum_fintype]
-    rfl
-  have hae : ∀ᵐ ω ∂P, ∑' k, w k * capacity (archipelago D φ (N ω) ∩ Q k) = ∑ i, S i ω := by
+  have hae : ∀ᵐ ω ∂P, ∑' k, w k * capacity (archipelago D φ (N ω) ∩ Q k) = ∑' k, X k ω := by
     filter_upwards [hYae] with ω hω
-    rw [← hXS]
     exact tsum_congr fun k ↦ by simp only [X, hω k]
-  have hindS (i : Fin (n + 1)) : iIndepFun (fun k : {k // g k = i} ↦ X k) P :=
-    (hind i).comp (fun k x ↦ w k * x) fun _ ↦ measurable_const_mul _
-  constructor
-  · have hset : {ω | ∑' k, w k * capacity (archipelago D φ (N ω) ∩ Q k) ≠ ∞} =ᵐ[P]
-        {ω | ∑ i, S i ω ≠ ∞} := by
-      refine eventuallyEqSet_iff.2 ?_
-      filter_upwards [hae] with ω hω
-      simp only [hω]
-    rw [measure_congr hset]
-    have h01 (i : Fin (n + 1)) : P {ω | S i ω ≠ ∞} = 0 ∨ P {ω | S i ω ≠ ∞} = 1 :=
-      measure_tsum_ne_top_eq_zero_or_one (X := fun k : {k // g k = i} ↦ X k)
-        (fun k ↦ hXm k) (hindS i) fun k ω ↦ ((hXB _ ω).trans_lt ENNReal.coe_lt_top).ne
-    by_cases h0 : ∃ i, P {ω | S i ω ≠ ∞} = 0
-    · obtain ⟨i, hi⟩ := h0
-      refine Or.inl (measure_mono_null (fun ω hω ↦ ?_) hi)
-      exact ENNReal.sum_ne_top.1 hω i (Finset.mem_univ _)
-    · push Not at h0
-      have h1 : ∀ᵐ ω ∂P, ∀ i, S i ω ≠ ∞ := by
-        rw [ae_all_iff]
-        intro i
-        have hm : MeasurableSet {ω | S i ω ≠ ∞} := (hSm i (measurableSet_singleton ∞)).compl
-        exact (mem_ae_iff_prob_eq_one hm).2 ((h01 i).resolve_left (h0 i))
-      refine Or.inr ?_
-      have h2 : ∀ᵐ ω ∂P, ω ∈ {ω | ∑ i, S i ω ≠ ∞} := by
-        filter_upwards [h1] with ω hω
-        exact ENNReal.sum_ne_top.2 fun i _ ↦ hω i
-      have hm : MeasurableSet {ω | ∑ i, S i ω ≠ ∞} :=
-        ((Finset.measurable_fun_sum _ fun i _ ↦ hSm i) (measurableSet_singleton ∞)).compl
-      exact (mem_ae_iff_prob_eq_one hm).1 h2
-  · rw [lintegral_congr_ae hae, eventually_congr (hae.mono fun ω hω ↦ by rw [hω])]
-    have hSsum : Measurable fun ω ↦ ∑ i, S i ω := Finset.measurable_fun_sum _ fun i _ ↦ hSm i
-    refine ⟨fun h ↦ (ae_lt_top' hSsum.aemeasurable h).mono fun ω hω ↦ hω.ne, fun h ↦ ?_⟩
-    rw [lintegral_finsetSum _ fun i _ ↦ hSm i]
-    refine ENNReal.sum_ne_top.2 fun i _ ↦ ?_
-    simp only [S]
-    rw [lintegral_tsum fun k : {k // g k = i} ↦ (hXm k).aemeasurable]
-    refine tsum_lintegral_ne_top_of_ae (X := fun k : {k // g k = i} ↦ X k)
-      (fun k ↦ hXm k) (hindS i) (B := B) (fun k ω ↦ hXB _ ω) ?_
-    filter_upwards [h] with ω hω
-    exact ENNReal.sum_ne_top.1 hω i (Finset.mem_univ _)
+  have hset : {ω | ∑' k, w k * capacity (archipelago D φ (N ω) ∩ Q k) ≠ ∞} =ᵐ[P]
+      {ω | ∑' k, X k ω ≠ ∞} := by
+    refine eventuallyEqSet_iff.2 ?_
+    filter_upwards [hae] with ω hω
+    simp only [hω]
+  rw [measure_congr hset, lintegral_congr_ae hae,
+    eventually_congr (hae.mono fun ω hω ↦ by rw [hω])]
+  exact tsum_zero_one_of_independent_groups (fun k ↦ (hYm k).const_mul _)
+    (fun k ω ↦ (mul_le_mul_right (hYle k ω) _).trans (hw k)) g fun i ↦
+      (hind i).comp (fun k x ↦ w k * x) fun _ ↦ measurable_const_mul _
 
 /-- The zero-one law and the criterion with the expected value, for the series (13). -/
 private theorem series_zero_one (hd : 3 ≤ d) (h : Admissible φ ν)

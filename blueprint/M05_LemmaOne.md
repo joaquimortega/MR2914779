@@ -83,3 +83,10 @@ Hence `W < ∞` a.e. on `T`, which has positive measure.
   - `exists_density_of_capacity_lt`: evenness of the bump is not used (only its support); the potential of the mollification is computed by translation and Tonelli.
   - SIMPLIFICATION (`Avoidable.wienerSeries_lt_top`): neither the measurability of `T(j,m)` nor a compact subset of it is needed. `σ` is applied to `T = T(j,m)` as an outer measure; `W < ∞` a.e. for `σ.restrict T`, and `σ T ≠ 0` gives the claim.
   - In the values at `0` of Part 1, the exceptional set `F₀` is given by "`Q*ₖ` meets `|y| ≤ 1/2`".
+  - The integrability of `G(x,·)g` (Part 1) comes from `|G(x,y)| ≤ |N(x-y)| + C` (Tau Ceti `exists_abs_ballGreenKernel_le`) and the
+    local integrability of the Newtonian kernel, not from the potential of `g`.
+  - `tsum_far_cubes_lt_top`: all that is used on a ray is `4(1-|y|) ≤ D(y)` on `Off`
+    (private `lintegral_ray_indicator_inv_infDist_le`).
+  - Public names added by the quality pass: `exists_mem_cube_dist_le_of_mem_fatCube`, `IsWhitney.fatCube_subset_ball`,
+    `measurable_infDist_sphere` (`LemmaOneIf.lean`); `continuous_cubeCutoff`, `cubeCutoff_nonneg`, `cubeCutoff_le_one`,
+    `cubeCutoff_eq_one`, `mem_fatCube_of_cubeCutoff_ne_zero` (`LemmaOne.lean`).

@@ -144,9 +144,7 @@ theorem norm_bounds_of_mem_spaceCube (hx : x ∈ cube (spaceCorner q) (3 ^ q.1))
 theorem norm_bounds_of_mem_fatCube (hx : x ∈ fatCube (spaceCorner q) (3 ^ q.1)) :
     (3 : ℝ) ^ q.1 / 4 ≤ ‖x‖ ∧ ‖x‖ ≤ 2 * √d * 3 ^ q.1 := by
   have : (0 : ℝ) < 3 ^ q.1 := by positivity
-  rw [fatCube, (isCompact_cube _ _).cthickening_eq_biUnion_closedBall (by positivity)] at hx
-  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 hx
-  rw [mem_closedBall] at hxy
+  obtain ⟨y, hy, hxy⟩ := exists_mem_cube_dist_le_of_mem_fatCube this.le hx
   obtain ⟨h1, h2⟩ := norm_bounds_of_mem_spaceCube hy
   have hd : d ≠ 0 := by
     rintro rfl

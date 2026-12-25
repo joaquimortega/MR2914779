@@ -11,3 +11,12 @@ Measurability of `φ₀`, `ν₀` on `(0,1)`: `φ₀(t) = φ(t e)`, `e` a unit v
 * `corollary1`: the balayage is finite at all points or at none, `σ(S) > 0`; Theorem 1. `corollary1_lundh`: `(1-t)(c(1-t))^m = c^m(1-t)^(d-1)`; a positive factor does not matter.
 **`percolation_with_infinitely_many_obstacles`.** `Admissible`: (5) for `φ = cδ`, `ν = δ^(1-d)`: on `B(x,δ(x)/2)` `δ/2 ≤ δ(y) ≤ 3δ/2`; (6) `c < 1`; (7) `δφ^mν = c^mδδ^(d-2)δ^(1-d) = c^m ≤ c^m/δ`. (10): `∫(1-t)c^m(1-t)^(d-2)(1-t)^(1-d) = c^m < ∞`. So Corollary 1 and Theorem 1. `μ(𝔹) = dσ_d∫₀¹t^(d-1)(1-t)^(1-d)dt = ∞` (`d ≥ 2`; `≥ c∫_{1/2}^1dt/(1-t)`); `lintegral_apply`, and the third clause of the definition of the process.
 ((12) in the paper is `𝔼[N(𝔹)] = ∞`.)
+
+## Implementation notes
+* The measurable version of `W(A_𝒫, τ)` is built from `aemeasurable_capacity`, one cube at a time.
+* Both halves of Theorem 1 exchange "for a.e. `ω`" and "for a.e. `τ`" with `Measure.ae_ae_comm`. `balayage_ne_top` is proved by
+  contraposition: if the balayage is infinite almost everywhere, then `W = ∞` for almost every `τ`, almost surely.
+* Polar coordinates on the ball are the private lemma `lintegral_ball_eq_polar` (from Tau Ceti
+  `lintegral_eq_lintegral_toSphere_lintegral_Ioi`), used for the radial balayage and for the infinite expected number of obstacles.
+* The measurability of `φ₀`, `ν₀` on `(0,1)` is not needed: `lintegral_const_mul'` and monotonicity suffice for the comparison
+  with (10) (private `lintegral_radial_ne_top_iff`).

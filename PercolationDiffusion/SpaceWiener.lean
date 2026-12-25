@@ -465,32 +465,6 @@ private theorem cut_mul_quotientKernel_nonneg (hd : 3 ≤ d) {ψ : Space d → �
   · simp only [← hy, hψx, zero_mul, le_refl]
   exact mul_nonneg h0 (quotientKernel_nonneg hd hx hy)
 
-private theorem continuous_cubeCutoff (a : Space d) (ℓ : ℝ) : Continuous (cubeCutoff a ℓ) := by
-  have := continuous_infDist_pt (cube a ℓ)
-  unfold cubeCutoff; fun_prop
-
-private theorem cubeCutoff_nonneg (a : Space d) (ℓ : ℝ) (y : Space d) : 0 ≤ cubeCutoff a ℓ y :=
-  le_max_left _ _
-
-private theorem cubeCutoff_le_one (a : Space d) (ℓ : ℝ) (y : Space d) : cubeCutoff a ℓ y ≤ 1 :=
-  max_le zero_le_one (min_le_left _ _)
-
-private theorem cubeCutoff_eq_one {a y : Space d} {ℓ : ℝ} (hℓ : 0 < ℓ)
-    (h : infDist y (cube a ℓ) ≤ ℓ / 8) : cubeCutoff a ℓ y = 1 := by
-  have : 1 ≤ 2 - 8 * infDist y (cube a ℓ) / ℓ := by
-    rw [le_sub_comm, div_le_iff₀ hℓ]; linarith
-  rw [cubeCutoff, min_eq_left this, max_eq_right zero_le_one]
-
-private theorem cubeCutoff_mem_fatCube {a y : Space d} {ℓ : ℝ} (hℓ : 0 < ℓ)
-    (h : cubeCutoff a ℓ y ≠ 0) : y ∈ fatCube a ℓ := by
-  have h1 : infDist y (cube a ℓ) ≤ ℓ / 4 := by
-    by_contra! hc
-    refine h (max_eq_left (min_le_of_right_le ?_))
-    rw [sub_nonpos, le_div_iff₀ hℓ]; linarith
-  have hne : (cube a ℓ).Nonempty := ⟨a, fun i ↦ ⟨le_rfl, le_add_of_nonneg_right hℓ.le⟩⟩
-  obtain ⟨z, hz, hyz⟩ := (isCompact_cube a ℓ).exists_infDist_eq_dist hne y
-  exact mem_cthickening_of_dist_le y z _ _ hz (hyz ▸ h1)
-
 /-- A continuous function on the closed ball which is nonnegative and is bounded by a multiple of
 the kernel with pole at `z` has an integral against the limit measure of `u` at most the same
 multiple of `u z`. -/
@@ -646,7 +620,7 @@ private theorem norm_bounds_of_cubeCutoff_smul_ne_zero (hd : d ≠ 0)
   set s : ℝ := 3 ^ q.1
   have hs0 : 0 < s := by positivity
   have hR0 : 0 < R := lt_of_lt_of_le (by positivity) hR
-  have h := norm_bounds_of_mem_fatCube (cubeCutoff_mem_fatCube hs0 hy)
+  have h := norm_bounds_of_mem_fatCube (mem_fatCube_of_cubeCutoff_ne_zero hs0 hy)
   have hup : ‖y‖ ≤ 2 * √d * s / R := by
     rw [norm_eq_norm_smul_div hR0 y]
     exact div_le_div_of_nonneg_right h.2 hR0.le
@@ -837,7 +811,7 @@ private theorem exists_sum_cubeCutoff_le (hd : d ≠ 0) :
     · simp [he]
     have h : ∀ q ∈ G, (3 : ℝ) ^ q.1 / 4 ≤ ‖y‖ ∧ ‖y‖ ≤ 2 * √d * 3 ^ q.1 := fun q hq ↦
       norm_bounds_of_mem_fatCube
-        (cubeCutoff_mem_fatCube (by positivity) (Finset.mem_filter.1 hq).2)
+        (mem_fatCube_of_cubeCutoff_ne_zero (by positivity) (Finset.mem_filter.1 hq).2)
     have hy : 0 < ‖y‖ := lt_of_lt_of_le (by positivity) (h q₀ hq₀).1
     have hsub : (G : Set (ℕ × {m : Fin d → Fin 3 // m ≠ 1})) ⊆
         {q | (2 * √d)⁻¹ * ‖y‖ ≤ 3 ^ q.1 ∧ (3 : ℝ) ^ q.1 ≤ 4 * ‖y‖} := by

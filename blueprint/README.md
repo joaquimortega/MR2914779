@@ -18,8 +18,8 @@ The printed paper is the authority. The Lean files are the source of the stateme
 | M11_Space | `SpaceCubes`, `SpaceWiener`, `SpaceAdmissible`, `SpaceTheorem` | Section 5 | pp. 1996–1997 |
 
 Imports: Defs → Superharmonic → SuperharmonicTools; Superharmonic → Bridge; Defs → Capacity, Whitney, Poisson; SuperharmonicTools + Capacity → Green → GreenApprox;
-Bridge + Green + Whitney → LemmaOneIf; Green → LimitMeasure → BoundaryDensity; all of them → LemmaOne; Capacity + Poisson → RandomCapacity; RandomCapacity + Whitney → CubeEstimate → Admissible → PropositionOne → RandomSeries;
-LemmaOne + RandomSeries → TheoremOne; Whitney → SpaceCubes; LemmaOne + SpaceCubes → SpaceWiener; RandomCapacity + SpaceCubes → SpaceAdmissible; SpaceWiener + SpaceAdmissible + RandomSeries → SpaceTheorem.
+Bridge + Green + Whitney → LemmaOneIf; Green → LimitMeasure → BoundaryDensity; all of them → LemmaOne; Capacity + Poisson → RandomCapacity; RandomCapacity + Whitney → CubeEstimate → Admissible → PropositionOne, RandomSeries;
+LemmaOne + PropositionOne + RandomSeries → TheoremOne; Whitney → SpaceCubes; LemmaOne + SpaceCubes → SpaceWiener; RandomCapacity + SpaceCubes → SpaceAdmissible; SpaceWiener + SpaceAdmissible + RandomSeries → SpaceTheorem.
 
 Conventions: `d ≥ 3`; `C`, `c` are positive constants that depend on `d` only unless something else is said; `σ` is `volume.toSphere`, the surface measure (total mass `d σ_d`, `σ_d` the volume of the unit ball);
 `U^μ = potential μ`; `c_d = newtonConst d`; `N0 = newtonianKernel d`; `p̂ = d - 2`.

@@ -8,3 +8,13 @@ File `RandomSeries.lean`. Paper pp. 1992 and 1995. Lemma 2 of the paper speaks o
 * `exists_independent_groups`: relation `r j k := (Q̂ⱼ ∩ Q̂ₖ).Nonempty`, symmetric (`j = k` is allowed, and counted in `hn`); colouring `g`. `Yₖ(ω) = min(capFunctional D φ Qₖ (N ω), cap Qₖ)`: measurable; a.s. (`ae_isRegularIn`) equal to `cap(A∩Qₖ)`, for all `k` at once. For fixed `i` the sets `Q̂ₖ`, `g k = i`, are disjoint and measurable: `iIndepFun_restrict`, and `Yₖ = Fₖ((N ω)|_{Q̂ₖ})` with `Fₖ` measurable (`capFunctional_restrict_hatSet`): `iIndepFun.comp`.
 * `tsum_mul_capacity_zero_one`: `Xₖ = wₖYₖ ≤ B`. `S = ∑ₖXₖ = ∑ᵢS_i` over the finitely many groups (`tsum_fiberwise` or `tsum_sigma'`; the versions with the prefix `ENNReal` are deprecated). `S < ∞ ⟺` all `Sᵢ < ∞`. Each has probability `0` or `1`: if one has `0`, `P(S<∞) = 0`; otherwise `1`. The event of the statement is a.s. equal to `{S < ∞}`. Second part: `⇒` a function with finite integral is a.e. finite (`ae_lt_top'`); `⇐` `S < ∞` a.s. implies `Sᵢ < ∞` a.s., so `∑_{g k = i}𝔼Xₖ < ∞`; add.
 * `lemma2`, `lemma4`: `D = 𝔹`, `Q k = cube (a k) (ℓ k)`, `w k = ofReal(ℓₖ²/ρₖ^d)`; `exists_hatSet_subset`, `exists_encard_hatSet_le`, `intensity_lt_top`, `exists_term_le` with `A = univ`.
+
+## Implementation notes
+* The zero-one law uses Mathlib's form of Kolmogorov's law for an arbitrary index type and the cofinite filter
+  (`measure_zero_or_one_of_measurableSet_limsup`), so no enumeration of the index type and no separate finite case are needed.
+  Only `tsum_lintegral_ne_top_of_ae` transports to `ℕ`.
+* `tsum_mul_capacity_zero_one` is the private `tsum_zero_one_of_independent_groups` (a statement about bounded random variables
+  that are independent within each of finitely many groups) applied to `wₖYₖ`.
+* In `exists_independent_groups` the variable `Yₖ` is the minimum of `capFunctional` and of `cap Qₖ`, so that the bound
+  `Yₖ ≤ cap Qₖ` holds for every realisation.
+* `exists_term_le` gives the bound `1` (the computation gives `1 / d`).

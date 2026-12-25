@@ -50,3 +50,7 @@ Notation `δ(x) = 1-|x|`.
 
 ## Implementation notes (`Admissible.lean`)
 * `exists_comparable`: no separate case `R ≤ 0`; the chain uses `max R 0` and `⌊2 max(R, 0)⌋ + 1` steps.
+
+## Implementation notes (`PropositionOne.lean`)
+* In `proposition1` the density `ν` stays inside the integral over each cube; only the weight and `φ^(d-2)` are compared with
+  constants (the constant of the comparison is `weight_comparable` times that of `φ` on a cube).

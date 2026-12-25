@@ -68,6 +68,12 @@ theorem isCompact_cube (a : Space d) (ℓ : ℝ) : IsCompact (cube a ℓ) := by
   exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin d ↦ ℝ).toHomeomorph.isCompact_preimage.2
     isCompact_Icc
 
+/-- A point of the fat cube is within `ℓ / 4` of a point of the cube. -/
+theorem exists_mem_cube_dist_le_of_mem_fatCube {a y : Space d} {ℓ : ℝ} (hℓ : 0 ≤ ℓ)
+    (hy : y ∈ fatCube a ℓ) : ∃ z ∈ cube a ℓ, dist y z ≤ ℓ / 4 := by
+  rw [fatCube, (isCompact_cube _ _).cthickening_eq_biUnion_closedBall (by positivity)] at hy
+  simpa only [mem_iUnion₂, mem_closedBall, exists_prop] using hy
+
 /-- The volume of a cube. -/
 theorem volume_cube {ℓ : ℝ} (hℓ : 0 ≤ ℓ) (a : Space d) :
     volume (cube a ℓ) = ENNReal.ofReal (ℓ ^ d) := by
