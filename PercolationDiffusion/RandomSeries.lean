@@ -60,7 +60,7 @@ theorem exists_term_le (hd : 3 ≤ d) :
 /-- The decomposition into finitely many groups of independent random variables, for a general
 family of compact sets `Qₖ` in an open set `D` (the proof of Lemma 2). Every `Q̂ₖ` meets at most `n`
 of the sets `Q̂ⱼ`. The measurable functions `Yₖ` are almost surely equal to the capacities. -/
-theorem exists_independent_groups (hd : 3 ≤ d) {D : Set (Space d)} (hD : IsOpen D)
+theorem exists_independent_groups {D : Set (Space d)} (hD : IsOpen D)
     (hφ : Measurable φ) {Λ : Measure (Space d)} [SigmaFinite Λ] (hN : IsPoissonProcess P N Λ)
     (hΛ : ∀ K ⊆ D, IsCompact K → Λ K < ∞) {Q : ℕ → Set (Space d)} (hQ : ∀ k, IsCompact (Q k))
     (hK : ∀ k, ∃ K ⊆ D, IsCompact K ∧ hatSet D φ (Q k) ⊆ K) {n : ℕ}
@@ -73,7 +73,7 @@ theorem exists_independent_groups (hd : 3 ≤ d) {D : Set (Space d)} (hD : IsOpe
 /-- Lemmas 2 and 4 for a general family of compact sets and a general sequence of weights `wₖ` with
 `wₖ cap Qₖ` bounded: the series `∑ wₖ cap (A_𝒫 ∩ Qₖ)` is finite with probability `0` or `1`, and it
 is finite almost surely if and only if its expected value is finite. -/
-theorem tsum_mul_capacity_zero_one (hd : 3 ≤ d) {D : Set (Space d)} (hD : IsOpen D)
+theorem tsum_mul_capacity_zero_one {D : Set (Space d)} (hD : IsOpen D)
     (hφ : Measurable φ) {Λ : Measure (Space d)} [SigmaFinite Λ] (hN : IsPoissonProcess P N Λ)
     (hΛ : ∀ K ⊆ D, IsCompact K → Λ K < ∞) {Q : ℕ → Set (Space d)} (hQ : ∀ k, IsCompact (Q k))
     (hK : ∀ k, ∃ K ⊆ D, IsCompact K ∧ hatSet D φ (Q k) ⊆ K) {n : ℕ}

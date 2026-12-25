@@ -53,10 +53,14 @@ theorem measurable_capFunctional (hD : MeasurableSet D) (hφ : Measurable φ) (h
   sorry
 
 /-- `capFunctional` depends only on the restriction of the realisation to `Q̂`. -/
-theorem capFunctional_restrict_hatSet (hD : MeasurableSet D) (hφ : Measurable φ)
-    (hQ : IsCompact Q) (ξ : Measure (Space d)) :
+theorem capFunctional_restrict_hatSet (D : Set (Space d)) (φ : Space d → ℝ) (Q : Set (Space d))
+    (ξ : Measure (Space d)) :
     capFunctional D φ Q (ξ.restrict (hatSet D φ Q)) = capFunctional D φ Q ξ := by
-  sorry
+  unfold capFunctional
+  have h (n : ℕ) : hatSet D φ (Q \ capacityBasis d n) ⊆ hatSet D φ Q := by
+    rintro p ⟨hp, q, hq, hq'⟩
+    exact ⟨hp, q, hq, hq'.1⟩
+  simp only [Measure.restrict_eq_self _ (h _)]
 
 /-- For regular realisations `capFunctional` is the capacity of `A_𝒫 ∩ Q`. The centres of the balls
 that meet `Q` are assumed to lie in a compact subset `K` of `D`. -/
@@ -68,11 +72,31 @@ theorem capFunctional_eq_capacity (hD : MeasurableSet D) (hφ : Measurable φ) (
 
 /-- The number of balls does not matter for the upper bound: `cap (A_𝒫 ∩ Q)` is at most the sum of
 `φ(p)^(d-2)` over the points `p` in `Q̂`. -/
-theorem capacity_archipelago_inter_le (hd : 3 ≤ d) (hD : MeasurableSet D) (hφ : Measurable φ)
-    (hφ0 : ∀ p ∈ D, 0 ≤ φ p) (hQ : IsCompact Q) {K : Set (Space d)} (hK : IsCompact K)
-    (hKD : K ⊆ D) (hQK : hatSet D φ Q ⊆ K) (hξ : IsRegularIn D ξ) :
+theorem capacity_archipelago_inter_le (hd : 3 ≤ d) (hφ0 : ∀ p ∈ D, 0 ≤ φ p)
+    {K : Set (Space d)} (hK : IsCompact K) (hKD : K ⊆ D) (hQK : hatSet D φ Q ⊆ K)
+    (hξ : IsRegularIn D ξ) :
     capacity (archipelago D φ ξ ∩ Q) ≤
       ∫⁻ p in hatSet D φ Q, ENNReal.ofReal (φ p ^ (d - 2)) ∂ξ := by
-  sorry
+  classical
+  have hf : {p ∈ hatSet D φ Q | ξ {p} ≠ 0}.Finite :=
+    (hξ.finite_atoms K hKD hK).subset fun p hp ↦ ⟨hQK hp.1, hp.2⟩
+  have hsub : archipelago D φ ξ ∩ Q ⊆ ⋃ p : hf.toFinset, closedBall (p : Space d) (φ p) := by
+    rintro x ⟨hx, hxQ⟩
+    simp only [archipelago, mem_iUnion, exists_prop] at hx
+    obtain ⟨p, ⟨hpD, hp⟩, hxp⟩ := hx
+    exact mem_iUnion.2 ⟨⟨p, hf.mem_toFinset.2 ⟨⟨hpD, x, hxp, hxQ⟩, hp⟩⟩, hxp⟩
+  calc _ ≤ _ := capacity_mono hsub
+    _ ≤ _ := capacity_iUnion_le _
+    _ = ∑ p ∈ hf.toFinset, capacity (closedBall p (φ p)) := by
+        rw [tsum_fintype]
+        exact Finset.sum_coe_sort hf.toFinset fun p ↦ capacity (closedBall p (φ p))
+    _ ≤ ∑ p ∈ hf.toFinset, ENNReal.ofReal (φ p ^ (d - 2)) * ξ {p} := by
+        refine Finset.sum_le_sum fun p hp ↦ ?_
+        have hp := hf.mem_toFinset.1 hp
+        rw [capacity_closedBall hd (hφ0 p hp.1.1)]
+        exact le_mul_of_one_le_right' (hξ.one_le p hp.2)
+    _ = ∫⁻ p in (hf.toFinset : Set (Space d)), ENNReal.ofReal (φ p ^ (d - 2)) ∂ξ :=
+        (lintegral_finset _ _).symm
+    _ ≤ _ := lintegral_mono_set fun p hp ↦ (hf.mem_toFinset.1 hp).1
 
 end PD

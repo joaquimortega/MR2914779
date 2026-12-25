@@ -2,7 +2,7 @@
 File `Whitney.lean`. Closed cubes `cube a ℓ = ∏ [aᵢ, aᵢ + ℓ]`, indexed by `ℕ`.
 
 ## Cubes
-`cube a ℓ` is the preimage of `Icc a (a+ℓ)` (product order on `Fin d → ℝ`) under the homeomorphism `EuclideanSpace ≃ (Fin d → ℝ)` (`EuclideanSpace.measurableEquiv`, `PiLp.continuousLinearEquiv`), which preserves the volume (`EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp` or the current name).
+`cube a ℓ` is the preimage of `Icc a (a+ℓ)` (product order on `Fin d → ℝ`) under the homeomorphism `EuclideanSpace ≃ (Fin d → ℝ)` (`(MeasurableEquiv.toLp 2 (Fin d → ℝ)).symm`, `PiLp.continuousLinearEquiv`), which preserves the volume (`EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp`, `PiLp.volume_preserving_ofLp`).
 Compact: `isCompact_Icc`. Volume: `Real.volume_Icc_pi`. The interior contains the preimage of the product of the open intervals, which has the same volume (`Real.volume_pi_Ioo`); hence the difference is null.
 `dist x y = √(∑ (xᵢ-yᵢ)²) ≤ √(d ℓ²)`: for `ℓ < 0` and `d ≥ 1` the cube is empty; for `d = 0` both sides are `0`. `closedBall_cubeCenter_subset`: `|xᵢ - cᵢ| ≤ |x - c| ≤ ℓ/2`.
 
@@ -25,3 +25,5 @@ Dyadic half-open cubes `D(n, m) = ∏ [mᵢ2^(-n), (mᵢ+1)2^(-n))`, `n ∈ ℕ`
 * `diam ≤ dist`: definition of good. *`dist ≤ 4 diam`*: if `n ≥ 1`, the father is not good: there is `z` in its closed cube with `1-|z| < 2√dℓ` (also when the father is not contained in `𝔹`: then a point has `1-|z| ≤ 0`). Any `x ∈ Q` has `|x-z| ≤ 2√dℓ`, so `1-|x| ≤ 4√dℓ`.
   If `n = 0`: `ℓ = 1`, and `1-|x| ≤ 1 ≤ 4√d`.
 * *Index by `ℕ`*: the set of selected pairs is countable; it is infinite because finitely many compact cubes in `𝔹` do not cover `𝔹` (a finite union is compact, `𝔹` is not closed for `d ≥ 1`). `Denumerable` equivalence. The disjointness for `j ≠ k` needs injectivity of `(n,m) ↦ (a,ℓ)`: not needed, distinct indices are distinct pairs.
+* *Library.* Tau Ceti has maximal dyadic cubes: `exists_subset_pairwiseDisjoint_forall_dyadicCube_subset`, `dyadicCube_subset_or_disjoint`, `closure_dyadicCube` (cube of level `k` has side `2^k`: `k = -n`). Take `T` = good cubes of level `≤ 0`. The father of a selected cube of level `< 0` is not in `T`: otherwise it lies in a selected cube, which meets the first one, so they are equal, against the volumes.
+  The file `DyadicCube` is compiled; `DyadicCube/Euclidean` is not: do not import it.

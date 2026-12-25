@@ -26,7 +26,7 @@ variable {d : ℕ} {a : ℕ → Space d} {ℓ : ℕ → ℝ} {k : ℕ} {x y : Sp
 /-! ### Cubes -/
 
 /-- The centre of the cube with lowest corner `a` and side `ℓ`. -/
-def cubeCenter (a : Space d) (ℓ : ℝ) : Space d := WithLp.toLp 2 fun i ↦ a i + ℓ / 2
+def cubeCenter (a : Space d) (ℓ : ℝ) : Space d := WithLp.toLp 2 fun i ↦ (a i + ℓ / 2 : ℝ)
 
 /-- Cubes are compact. -/
 theorem isCompact_cube (a : Space d) (ℓ : ℝ) : IsCompact (cube a ℓ) := by
@@ -90,9 +90,25 @@ theorem exists_encard_neighbours_le (hd : d ≠ 0) (R : ℝ) :
   sorry
 
 /-- Only finitely many cubes have side at least `η > 0`. -/
-theorem finite_le_side (h : IsWhitney a ℓ) (hd : d ≠ 0) {η : ℝ} (hη : 0 < η) :
+theorem finite_le_side (h : IsWhitney a ℓ) {η : ℝ} (hη : 0 < η) :
     {k | η ≤ ℓ k}.Finite := by
-  sorry
+  have hv (k : ℕ) : volume (interior (cube (a k) (ℓ k))) = ENNReal.ofReal (ℓ k ^ d) := by
+    rw [← volume_cube (h.pos k).le (a k)]
+    refine le_antisymm (measure_mono interior_subset) ?_
+    calc _ ≤ volume (interior (cube (a k) (ℓ k)) ∪
+            (cube (a k) (ℓ k) \ interior (cube (a k) (ℓ k)))) :=
+          measure_mono fun x hx ↦ by by_cases h : x ∈ interior (cube (a k) (ℓ k)) <;> simp [h, hx]
+      _ ≤ _ := (measure_union_le _ _).trans (by rw [volume_cube_diff_interior, add_zero])
+  refine (Measure.finite_const_le_meas_of_disjoint_iUnion volume
+    (ε := ENNReal.ofReal (η ^ d)) (by simpa using pow_pos hη d)
+    (As := fun k ↦ interior (cube (a k) (ℓ k)))
+    (fun k ↦ isOpen_interior.measurableSet) (fun j k hjk ↦ h.disjoint j k hjk) ?_).subset ?_
+  · refine ((measure_mono (iUnion_subset fun k ↦ interior_subset.trans ?_)).trans_lt
+      (measure_ball_lt_top (x := (0 : Space d)) (r := 1))).ne
+    exact h.subset_ball k
+  · intro k hk
+    simp only [mem_ofPred_eq, hv]
+    exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hη.le hk d)
 
 /-- The weight `ℓ² / ρ(τ)^d` of the series (13) is comparable with
 `(1 - |x|²)² / |x - τ|^d` for `x` in the cube. -/

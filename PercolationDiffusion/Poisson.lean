@@ -10,6 +10,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Construction
 public import TauCeti.Probability.PointProcess.Poisson.Independence
 public import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 public import TauCeti.Probability.PointProcess.Poisson.Intensity
+public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 
 /-!
 # The Poisson point process
@@ -33,8 +34,8 @@ variable {d : ℕ} {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] {P : 
 
 /-- The definition of `Defs.lean` is the one of Tau Ceti. -/
 theorem isPoissonProcess_iff :
-    IsPoissonProcess P N Λ ↔ TauCeti.Probability.IsPoissonRandomMeasure P N Λ := by
-  sorry
+    IsPoissonProcess P N Λ ↔ TauCeti.Probability.IsPoissonRandomMeasure P N Λ :=
+  TauCeti.Probability.isPoissonRandomMeasure_iff.symm
 
 /-- **Existence of the Poisson process** with a given σ-finite mean measure: there is a probability
 measure `P` on the space of the measures on `X` for which the identity is such a process. -/
@@ -42,10 +43,10 @@ theorem exists_isPoissonProcess (Λ : Measure X) [SigmaFinite Λ] :
     ∃ P : Measure (Measure X), IsPoissonProcess P id Λ := by
   sorry
 
-/-- The mean measure with a nonnegative real density is σ-finite. -/
-theorem sigmaFinite_intensity {D : Set (Space d)} {ν : Space d → ℝ} (hν : Measurable ν) :
+/-- The mean measure with a real density is σ-finite. -/
+theorem sigmaFinite_intensity (D : Set (Space d)) (ν : Space d → ℝ) :
     SigmaFinite (intensity D ν) := by
-  sorry
+  unfold intensity; infer_instance
 
 namespace IsPoissonProcess
 

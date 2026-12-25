@@ -56,7 +56,7 @@ theorem exists_hatSet_subset (h : Admissible φ ν) {Q : Set (Space d)} (hQ : Q 
     ∃ K ⊆ ball (0 : Space d) 1, IsCompact K ∧ hatSet (ball 0 1) φ Q ⊆ K := by
   sorry
 
-/-- The archipelago of a regular realisation is contained in the ball. -/
+/-- The archipelago of every realisation is contained in the ball. -/
 theorem archipelago_subset (h : Admissible φ ν) (ξ : Measure (Space d)) :
     archipelago (ball 0 1) φ ξ ⊆ ball 0 1 := by
   sorry

@@ -46,7 +46,7 @@ theorem exists_mul_card_le_capacity (hd : 3 ≤ d) :
       (b : Space d) (s ρ : ℝ) (n : ℕ), 0 < s → 0 < ρ → 0 < n → cube b s ⊆ D →
       (∀ p ∈ cube b s, ρ ≤ φ p) → (n : ℝ) ^ d * ρ ^ (d - 2) ≤ κ * s ^ (d - 2) →
       ∀ J : Finset (Fin d → Fin n),
-        (∀ j ∈ J, ∃ p ∈ cube (WithLp.toLp 2 fun i ↦ b i + s / n * ((j i : ℝ) + 3 / 8))
+        (∀ j ∈ J, ∃ p ∈ cube (WithLp.toLp 2 fun i ↦ (b i + s / n * ((j i : ℝ) + 3 / 8) : ℝ))
           (s / (4 * n)), ξ {p} ≠ 0) →
         c * ENNReal.ofReal (ρ ^ (d - 2)) * J.card ≤ capacity (archipelago D φ ξ ∩ cube b s) := by
   sorry
@@ -57,7 +57,7 @@ for the variation of `ν` in the cube, on the bound `B` for `φ / s` and on the 
 theorem exists_mul_le_lintegral_capacity (hd : 3 ≤ d) (B C M : ℝ) (hB : 0 < B) (hC : 0 < C)
     (hM : 0 < M) :
     ∃ c : ℝ≥0, 0 < c ∧ ∀ (D : Set (Space d)) (φ ν : Space d → ℝ) (b : Space d) (s φ₀ ν₀ : ℝ),
-      IsOpen D → Measurable φ → Measurable ν → (∀ K ⊆ D, IsCompact K → intensity D ν K < ∞) →
+      IsOpen D → (∀ K ⊆ D, IsCompact K → intensity D ν K < ∞) →
       0 < s → cube b s ⊆ D → 0 < φ₀ → 0 ≤ ν₀ → φ₀ ≤ B * s → s ^ 2 * φ₀ ^ (d - 2) * ν₀ ≤ M →
       (∀ p ∈ cube b s, φ₀ ≤ φ p) → (∀ p ∈ cube b s, ν₀ ≤ ν p) → (∀ p ∈ cube b s, ν p ≤ C * ν₀) →
       ∀ {Ω : Type u} [MeasurableSpace Ω] (P : Measure Ω) (N : Ω → Measure (Space d)),
