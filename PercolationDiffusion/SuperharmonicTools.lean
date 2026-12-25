@@ -53,7 +53,45 @@ theorem SuperharmonicOn.integral_sphere_le_of_closedBall (hd : d ≠ 0) (hv : Su
 /-- The average of a superharmonic function on a ball is at most its value at the centre. -/
 theorem SuperharmonicOn.setAverage_ball_le (hd : d ≠ 0) (hv : SuperharmonicOn v U) (hs : 0 < s)
     (hU : closedBall x s ⊆ U) : ⨍ y in ball x s, v y ≤ v x := by
-  sorry
+  have : Nontrivial (Space d) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have hc : ContinuousOn (fun y ↦ v (x + y)) (closedBall 0 s) :=
+    (hv.continuousOn.mono hU).comp (by fun_prop) fun y hy ↦ by simpa using hy
+  have hi : IntegrableOn (fun y ↦ v (x + y)) (ball 0 s) :=
+    (hc.integrableOn_compact (isCompact_closedBall 0 s)).mono_set ball_subset_closedBall
+  have hic : IntegrableOn (fun _ : Space d ↦ v x) (ball 0 s) :=
+    integrableOn_const measure_ball_lt_top.ne
+  have hT : ∫ y in ball x s, v y = ∫ y in ball (0 : Space d) s, v (x + y) := by
+    have h := (measurePreserving_add_left volume x).setIntegral_preimage_emb
+      (measurableEmbedding_addLeft x) v (ball x s)
+    rw [← h]
+    congr 2
+    ext y; simp
+  have h1 := setIntegral_ball_zero_eq_integral_Ioo (μ := volume) hi
+  have h2 := setIntegral_ball_zero_eq_integral_Ioo (μ := volume) hic
+  have hi1 : IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ (Space d) - 1) •
+      ∫ θ : sphere (0 : Space d) 1, v (x + r • (θ : Space d)) ∂volume.toSphere) (Ioo 0 s) := by
+    refine (ContinuousOn.integrableOn_Icc ?_).mono_set Ioo_subset_Icc_self
+    exact (continuous_pow _).continuousOn.smul
+      (ContinuousOn.integral_toSphere_smul (f := fun y ↦ v (x + y)) hc)
+  have hi2 : IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ (Space d) - 1) •
+      ∫ _ : sphere (0 : Space d) 1, v x ∂volume.toSphere) (Ioo 0 s) :=
+    (((continuous_pow _).smul continuous_const).integrableOn_Icc).mono_set Ioo_subset_Icc_self
+  have hle : ∫ y in ball x s, v y ≤ ∫ _ in ball (0 : Space d) s, v x := by
+    rw [hT]
+    refine h1.trans_le (le_trans ?_ h2.ge)
+    refine setIntegral_mono_on hi1 hi2 measurableSet_Ioo fun r hr ↦ ?_
+    refine smul_le_smul_of_nonneg_left ?_ (pow_nonneg hr.1.le _)
+    rw [integral_const, smul_eq_mul]
+    exact hv.integral_sphere_le_of_closedBall hd hr.1
+      ((closedBall_subset_closedBall hr.2.le).trans hU)
+  have hvol : volume.real (ball (0 : Space d) s) = volume.real (ball x s) := by
+    simp only [measureReal_def, Measure.addHaar_ball_center]
+  have hpos : 0 < volume.real (ball x s) :=
+    ENNReal.toReal_pos (measure_ball_pos volume x hs).ne' measure_ball_lt_top.ne
+  rw [setIntegral_const, hvol, smul_eq_mul] at hle
+  rw [setAverage_eq, smul_eq_mul, inv_mul_le_iff₀ hpos]
+  exact hle
 
 /-- The sum of a locally uniformly convergent series of superharmonic functions is
 superharmonic. -/
