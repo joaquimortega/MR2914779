@@ -250,7 +250,7 @@ private theorem continuousOn_cut_mul_kernel_prod (hd : 3 ≤ d) {ψ : Space d �
 kernel which is uniform over a compact set of parameters, by a finite net. -/
 private theorem eventually_forall_integral_mul_le {h : ℕ → Space d → ℝ}
     (hc : ∀ n, Continuous (h n)) (h0 : ∀ n y, 0 ≤ h n y) (hsupp : ∀ n y, 1 ≤ ‖y‖ → h n y = 0)
-    {M : ℝ} (hM : ∀ n, ∫ y, h n y ≤ M) [IsFiniteMeasure Λ] {U : Filter ℕ}
+    {M : ℝ} (hM : ∀ n, ∫ y, h n y ≤ M) {U : Filter ℕ}
     (hw : ∀ g : Space d → ℝ, ContinuousOn g (closedBall 0 1) →
       Tendsto (fun n ↦ ∫ y, g y * h n y) U (𝓝 (∫ y, g y ∂Λ)))
     {Q : Set (Space d)} (hQ : IsCompact Q) {H : Space d × Space d → ℝ}
@@ -354,7 +354,7 @@ private theorem capacity_le_of_weak_limit (hd : 3 ≤ d) {f : ℕ → Space d �
     (hf : ∀ n, Continuous (f n)) (hf0 : ∀ n y, 0 ≤ f n y) (hsupp : ∀ n, tsupport (f n) ⊆ ball 0 1)
     (hlim : ∀ r < 1, TendstoUniformlyOn (fun n x ↦ ∫ y, ballGreenKernel d x y * f n y) v atTop
       (closedBall 0 r))
-    {M : ℝ} (hM : ∀ n, ∫ y, (1 - ‖y‖) * f n y ≤ M) [IsFiniteMeasure Λ] {U : Ultrafilter ℕ}
+    {M : ℝ} (hM : ∀ n, ∫ y, (1 - ‖y‖) * f n y ≤ M) {U : Ultrafilter ℕ}
     (hU : (U : Filter ℕ) ≤ atTop)
     (hw : ∀ g : Space d → ℝ, ContinuousOn g (closedBall 0 1) →
       Tendsto (fun n ↦ ∫ y, g y * ((1 - ‖y‖) * f n y)) U (𝓝 (∫ y, g y ∂Λ)))
