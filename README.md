@@ -48,7 +48,7 @@ All definitions used in these statements are in [`PercolationDiffusion/Defs.lean
 
 Theorem 1, Corollary 1, Proposition 1 and the lemmas are correct. [`NOTEBOOK.md`](NOTEBOOK.md) has the full list; the main points:
 
-- **The criterion of Section 5 is false as printed** (Correction 6): with `φ(x) = (1+|x|)²`, `ν(x) = (1+|x|)^(2-2d)` there are almost surely finitely many obstacles, but the integral (23) diverges. An assumption like (6)
+- **The criterion of Section 5 is false as printed** (Correction 6): with `φ(x) = (1+|x|)²`, `ν(x) = (1+|x|)^(2-2d)` there are almost surely finitely many obstacles, but the integral (23) diverges. (Checked by hand, not in Lean.) An assumption like (6)
   repairs it: `φ(x) ≤ c|x| + b` with `c < 1`.
 - **A gap in the lower bound of Lemma 3** (Correction 1): the number `N` of subdivisions of a cube can be `0`, for example in Lundh's case with `c > 0.0126` and `d = 3`. Smaller balls repair it.
 - **Independence** (Correction 4): Lemmas 2 and 4 need that the restrictions of the process to disjoint sets are independent, not only the numbers of points.
