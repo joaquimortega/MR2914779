@@ -1,6 +1,7 @@
 # Referee report rv1: Lemma 1 (M01, M04, M05)
 
 Scope: `Bridge`, `Superharmonic`, `Green`, `GreenApprox`, `LemmaOneIf`, `LimitMeasure`, `LemmaOne`, and Part A of M11 as a client of the interfaces.
+Snapshot: the review is of the scaffold before commit `be13d8d` (that commit changes no statement of these files). While the report was being finished the working tree already contained changes for F2–F9 and for `hθm` (F10); see the last section.
 How to read the evidence: **[Lean]** = compiled in `scratch/rv1/` (T1, T2, T3; other declarations of the project used as black boxes with their `sorry`); **[paper]** = checked by hand; **[num]** = numerics.
 
 ## Verdicts
@@ -59,7 +60,15 @@ The comparison principle on one ball does *not* give the second directly (`v ≥
 
 **F4. `Avoidable.exists_superharmonicOn`: `hA` is unused.** `v` is `1` on `A` by definition, and the boundary condition is used only at points of `A ∩ 𝔹`. Proved without it [Lean, T1]. Remove `(hA : A ⊆ ball 0 1)`.
 Then `hA` is unused also in **`Avoidable.wienerSeries_lt_top`** [paper] (Part 3 uses only `v = 1` on `A` and the sets `A ∩ Qₖ`). Remove it, and
-`⟨Avoidable.wienerSeries_lt_top hd hW hcl, avoidable_of_wienerSeries_lt_top hd hW hA hcl⟩` in `lemma1`. `hA` is needed in `SuperharmonicOn.avoidable`, `avoidable_of_wienerSeries_lt_top` and `lemma1`.
+`⟨Avoidable.wienerSeries_lt_top hd hW hcl, avoidable_of_wienerSeries_lt_top hd hW hA hcl⟩` in `lemma1`. New signatures:
+```lean
+theorem Avoidable.exists_superharmonicOn (hcl : IsOpen (ball 0 1 \ A)) (h : Avoidable A) :
+    -- conclusion unchanged
+theorem Avoidable.wienerSeries_lt_top (hd : 3 ≤ d) (hW : IsWhitney a ℓ)
+    (hcl : IsOpen (ball 0 1 \ A)) (h : Avoidable A) :
+    (volume : Measure (Space d)).toSphere {τ | wienerSeries a ℓ A τ ≠ ∞} ≠ 0 := by
+```
+`hA` is needed in `SuperharmonicOn.avoidable`, `avoidable_of_wienerSeries_lt_top` and `lemma1`.
 
 **F5. `IsWhitney.half_le_one_sub_norm`: `x`, `hx` are unused.** Proved without them [Lean, T1]. The blueprint leaves it open; decide now:
 ```lean
@@ -68,7 +77,7 @@ theorem IsWhitney.half_le_one_sub_norm (h : IsWhitney a ℓ) (hd : d ≠ 0) {k :
     ℓ k / 2 ≤ 1 - ‖y‖ ∧ 1 - ‖y‖ ≤ 7 * (√d * ℓ k) := by
 ```
 
-**F6. `tsum_far_cubes_lt_top`: `hT` and `hTs` are unused** [paper]. The proof uses neither that `T` is closed (`infDist` is continuous, and `D(ξ) = 0` gives an empty range) nor that `T ⊆ 𝕊`. It uses `T ≠ ∅` (`20√dℓₖ ≤ D(aₖ)`; for `T = ∅` the sum is `0` by `x/0 = 0`). New binders: `(hd : 3 ≤ d) (hW : IsWhitney a ℓ) {T : Set (Space d)} (hne : T.Nonempty)`; same conclusion (elaborates, T3 up to notation).
+**F6. `tsum_far_cubes_lt_top`: `hT` and `hTs` are unused** [paper]. The proof uses neither that `T` is closed (`infDist` is continuous, and `D(ξ) = 0` gives an empty range) nor that `T ⊆ 𝕊`. It uses `T ≠ ∅` (`20√dℓₖ ≤ D(aₖ)`; for `T = ∅` the sum is `0` by `x/0 = 0`). New binders: `(hd : 3 ≤ d) (hW : IsWhitney a ℓ) {T : Set (Space d)} (hne : T.Nonempty)`; same conclusion (elaborates, T3). `hne` stays: the statement is true without it, but the proof uses it.
 
 **F7. `ofReal_greenPotential_le`: `hx` and `hsupp` are not needed.** `ballGreenKernel_le_newtonianKernel_sub` holds for all `x`, `y`, and `ofReal (∫ g) ≤ ∫⁻ ofReal g` holds for every `g`. Proved [Lean, T1] as
 ```lean
@@ -80,17 +89,47 @@ theorem ofReal_greenPotential_le (hd : 3 ≤ d) {f : Space d → ℝ} (hf : Meas
 ```
 (The written proof uses `hsupp` for integrability, but `hx` nowhere.) Practical note: `measurable_kernel.comp measurable_prodMk_left` timed out; `((measurable_const.edist measurable_id).pow_const _).inv` works.
 
-**F8. `quotientKernel_nonneg`, `exists_quotientKernel_le`: `‖y‖ ≤ 1` is unused.** For `‖y‖ ≥ 1` the definition gives the Poisson kernel, and both statements hold for it, with the same `C = 2/(dσ_d)`. The first is proved without `hy` [Lean, T1]; the second [paper]. Remove `(hy : ‖y‖ ≤ 1)` and `‖y‖ ≤ 1 →`. Keep it in `continuousOn_quotientKernel` (harmless, part of the set) and in F2 (needed there).
+**F8. `quotientKernel_nonneg`, `exists_quotientKernel_le`: `‖y‖ ≤ 1` is unused.** For `‖y‖ ≥ 1` the definition gives the Poisson kernel, and both statements hold for it, with the same `C = 2/(dσ_d)`. The first is proved without `hy` [Lean, T1]; the second [paper]. New signatures:
+```lean
+theorem quotientKernel_nonneg (hd : 3 ≤ d) (hx : ‖x‖ < 1) (hxy : x ≠ y) :
+    0 ≤ quotientKernel d x y := by
+theorem exists_quotientKernel_le (hd : 3 ≤ d) :
+    ∃ C : ℝ, 0 < C ∧ ∀ x y : Space d, ‖x‖ < 1 → x ≠ y →
+      quotientKernel d x y ≤ C * ((1 - ‖x‖) / ‖x - y‖ ^ d) := by
+```
+In the proof of the second, for `‖y‖ ≥ 1` use `ballPoissonKernel_def` and `1-|x|² ≤ 2(1-|x|)`. Keep it in `continuousOn_quotientKernel` (harmless, part of the set) and in F2 (needed there).
 
-**F9. `exists_lintegral_infDist_pow_le`: `MeasurableSet T` is not needed** [paper]. `T ⊆ {ρₖ ≥ s}`, which is closed; `lintegral_mono_set` needs no measurability. Remove it. (Keep it in `exists_poissonIntegral_le`.)
+**F9. `exists_lintegral_infDist_pow_le`: `MeasurableSet T` is not needed** [paper]. `T ⊆ {ρₖ ≥ s}`, which is closed; `lintegral_mono_set` needs no measurability. (Keep it in `exists_poissonIntegral_le`.)
+```lean
+theorem exists_lintegral_infDist_pow_le (hd : 3 ≤ d) :
+    ∃ C : ℝ≥0, ∀ (a : ℕ → Space d) (ℓ : ℕ → ℝ), IsWhitney a ℓ →
+      ∀ (T : Set (sphere (0 : Space d) 1)) (k : ℕ) (s : ℝ), 0 < s →
+        (∀ τ ∈ T, s ≤ infDist (τ : Space d) (cube (a k) (ℓ k))) →
+        ∫⁻ τ in T, ENNReal.ofReal ((infDist (τ : Space d) (cube (a k) (ℓ k)) ^ d)⁻¹)
+          ∂volume.toSphere ≤ C * ENNReal.ofReal s⁻¹ := by
+```
 
-**F10. `IsLimitMeasure.measure_density_lt_one_ne_zero`: `hθm` is avoidable** [paper]. If `σ{θ < 1} = 0`, then `σ(T) = ∫⁻_T 1 ≤ ∫⁻_T θ ≤ Λ(val '' T)` for measurable `T`, i.e. `surfaceMeasure d ≤ Λ` (`Measure.le_iff`), hence `v x ≥ ∫ψK(x,·)dΛ ≥ ∫_S P(x,·)dσ = 1`. This is shorter than the written argument through `θσ' ≤ Λ`. Either remove `hθm` and write this proof, or keep it and say that the proof goes through `withDensity`; do not leave the choice open.
+**F10. `IsLimitMeasure.measure_density_lt_one_ne_zero`: `hθm` is avoidable** [paper]. If `σ{θ < 1} = 0`, then `σ(T) = ∫⁻_T 1 ≤ ∫⁻_T θ ≤ Λ(val '' T)` for measurable `T`, i.e. `surfaceMeasure d ≤ Λ` (`Measure.le_iff`), hence `v x ≥ ∫ψK(x,·)dΛ ≥ ∫_S P(x,·)dσ = 1`. This is shorter than the written argument through `θσ' ≤ Λ`. Remove `hθm`, and put this proof in M05 (the written one, through `θσ'`, needs `hθm`). The call in `Avoidable.wienerSeries_lt_top` loses one argument.
+```lean
+theorem IsLimitMeasure.measure_density_lt_one_ne_zero (hd : 3 ≤ d) (hΛ : IsLimitMeasure v Λ)
+    {θ : sphere (0 : Space d) 1 → ℝ≥0}
+    (hθ : ∀ T : Set (sphere (0 : Space d) 1), MeasurableSet T →
+      ∫⁻ τ in T, θ τ ∂volume.toSphere ≤ Λ (Subtype.val '' T))
+    (hlt : ∃ x ∈ ball (0 : Space d) 1, v x < 1) :
+    (volume : Measure (Space d)).toSphere {τ | θ τ < 1} ≠ 0 := by
+```
 
 ## Minor findings: documents, library, imports
 
 **F11. M11 cites a Tau Ceti module that is not compiled.** `contDiff_…_of_holderWith` and `laplacian_…_of_holderWith` are in `FundamentalSolution/Euclidean/Schauder`, which has no `.olean`; the build would fail as read-only. Use `contDiff_newtonianKernel_convolution`, `laplacian_newtonianKernel_convolution` and `tendsto_newtonianKernel_convolution_cocompact` of `…/Euclidean/Potential` (compiled, checked in T2). They cover `C²` data with compact support, and the limit at infinity.
 
-**F12. Imports.** README says "Superharmonic + Capacity → Green"; `Green.lean` imports only `Capacity` and `GreenFunction.Ball`, `GreenApprox.lean` only `Green`. Needed: in `Green.lean` `TauCeti.Analysis.PDE.GreenFunction.Representation.Ball` and `TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic`; in `GreenApprox.lean` `PercolationDiffusion.Bridge` (F3) and `TauCeti.MeasureTheory.Constructions.HaarToSphere`. All are compiled. Say in the guide that adding imports is allowed, or add them now.
+**F12. Imports.** README says "Superharmonic + Capacity → Green"; `Green.lean` imports only `Capacity` and `GreenFunction.Ball`. The imports of Tau Ceti in `Superharmonic.lean` are not public, so its clients do not see them. Needed (all compiled; prefix `TauCeti.`):
+* the file with the lemmas of F3: `Analysis.PDE.PoissonIntegral.Ball`, `Analysis.InnerProductSpace.Harmonic.MeanValue.Basic`, `MeasureTheory.Constructions.HaarToSphere` (checked with a `module` header, `scratch/rv1/T4.lean` [Lean]);
+* `Green`: `Analysis.PDE.GreenFunction.Representation.Ball`, `…MeanValue.Basic`; `GreenApprox`: the file of F3, `…MeanValue.Basic`, `…HaarToSphere`;
+* `LimitMeasure`: `Analysis.PDE.PoissonIntegral.Ball` (`integral_ballPoissonKernel`, i.e. `∫P = 1`, used twice), and `AnalysisToolkit.Sphere.Euclidean.Surface` (F15);
+* `LemmaOneIf`: `…MeanValue.Basic` (F13); `SpaceWiener`: `Analysis.PDE.FundamentalSolution.Euclidean.Potential` (F11).
+
+Say in the guide that adding imports is allowed.
 
 **F13. M05, Part 1: the Poisson integral of `1_T`.** Delete the parenthesis "This needs harmonicity … dominated convergence". `harmonicOnNhd_ballPoissonIntegral` holds for every `g`, on the complement of the sphere; the mean value property is `HarmonicOnNhd.integral_toSphere_eq`.
 
@@ -117,3 +156,7 @@ theorem ofReal_greenPotential_le (hd : 3 ≤ d) {f : Space d → ℝ} (hf : Meas
 
 ## Not checked
 The `sorry` statements were not proved in Lean, except those marked [Lean]. The statements of `Capacity.lean` and `Whitney.lean` were used as given (rv2). In M11 only Part A was read, and only for the interfaces (rv3).
+
+## State of the working tree at the end of the review
+Read, not rebuilt as a whole. F4–F9 are applied as proposed, `hθm` (F10) is removed, F3 is in the new `SuperharmonicTools.lean`, F11 is done in `SpaceWiener.lean`. F2 is there with the hypothesis `3/4 ≤ ‖y‖` instead of `x ≠ y`, which is what Claim 1 needs; its proof by compactness is a good alternative.
+**Still open:** the texts of M01, M04 and M05 were not changed yet. The important ones are F1 (the kernel of `exists_mollification` in M04) and F10 (the proof in M05 still uses the measurability of `θ`); also F13–F17. `LimitMeasure.lean` still lacks the import of `PoissonIntegral.Ball`.

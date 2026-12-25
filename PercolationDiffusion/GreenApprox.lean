@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PercolationDiffusion.Green
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Superharmonic functions are limits of Green potentials

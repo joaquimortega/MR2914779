@@ -14,6 +14,7 @@ definitions (a hint for the unfolding, which is not part of their meaning), and 
 namespace Classical end Classical
 namespace ENNReal end ENNReal
 namespace Filter end Filter
+namespace InnerProductSpace end InnerProductSpace
 namespace MeasureTheory end MeasureTheory
 namespace Metric end Metric
 namespace NNReal end NNReal
@@ -170,8 +171,10 @@ def AvoidableInSpace (A : Set (Space d)) : Prop :=
   ∃ x ∉ A, harmonicMeasure univ A x < 1
 
 /-- The assumptions of Section 5 on the radius function and on the intensity in `ℝᵈ`. The paper
-asks that `φ` and `ν` are roughly constant on the cubes `Qₖ` and that `|x|² φ(x)^(d-2) ν(x) = O(1)`;
-these are the conditions (5) and (6) with `1 + |x|` in place of `1 - |x|`. -/
+asks that `φ` and `ν` are roughly constant on the cubes `Qₖ` and that `|x|² φ(x)^(d-2) ν(x) = O(1)`.
+Here `comparable` is (5) with `1 + |x|` in place of `1 - |x|`; it controls also the central cube,
+which the paper leaves out. `radius_le` is the analogue of (6) at infinity; it is not in the paper,
+but the criterion is false without it (see `NOTEBOOK.md`). -/
 structure AdmissibleInSpace (φ ν : Space d → ℝ) : Prop where
   /-- `φ` is measurable. -/
   measurable_radius : Measurable φ
@@ -184,8 +187,8 @@ structure AdmissibleInSpace (φ ν : Space d → ℝ) : Prop where
   /-- `φ` and `ν` have comparable values at `x` and in `B(x, (1 + |x|) / 2)`. -/
   comparable : ∃ C > (1 : ℝ), ∀ x, ∀ y ∈ ball x ((1 + ‖x‖) / 2),
     (1 / C * φ x ≤ φ y ∧ φ y ≤ C * φ x) ∧ 1 / C * ν x ≤ ν y ∧ ν y ≤ C * ν x
-  /-- The obstacles are small in comparison with their distance to the origin. -/
-  radius_le : ∃ c < (1 : ℝ), ∀ x, φ x ≤ c * (1 + ‖x‖)
+  /-- Far from the origin the obstacles are small in comparison with their distance to it. -/
+  radius_le : ∃ c < (1 : ℝ), ∃ b : ℝ, ∀ x, φ x ≤ c * ‖x‖ + b
   /-- `|x|² φ(x)^(d-2) ν(x) = O(1)` as `|x| → ∞`. -/
   isBigO : (fun x : Space d ↦ ‖x‖ ^ 2 * φ x ^ (d - 2) * ν x) =O[Bornology.cobounded (Space d)]
     fun _ ↦ (1 : ℝ)
@@ -231,7 +234,7 @@ theorem capacity_closedBall (hd : 3 ≤ d) (hr : 0 ≤ r) (a : Space d) :
   sorry
 
 /-- The scaling law for capacity, `cap (αE) = α^(d-2) cap E`. -/
-theorem capacity_smul (hd : 3 ≤ d) {α : ℝ} (hα : 0 < α) (E : Set (Space d)) :
+theorem capacity_smul {α : ℝ} (hα : 0 < α) (E : Set (Space d)) :
     capacity (α • E) = ENNReal.ofReal (α ^ (d - 2)) * capacity E := by
   sorry
 
@@ -440,9 +443,9 @@ section
 
 @[expose] public noncomputable section
 
-open Filter MeasureTheory Metric Set TauCeti
+open Filter MeasureTheory Metric Set TauCeti InnerProductSpace Laplacian
 
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Topology Convolution
 
 namespace PD
 
@@ -576,7 +579,7 @@ theorem corollary1 (hd : 3 ≤ d) {φ₀ ν₀ : ℝ → ℝ}
   sorry
 
 /-- **Lundh's theorem**, the case `φ(t) = c (1 - t)` of Corollary 1: the condition is (11). -/
-theorem corollary1_lundh (hd : 3 ≤ d) {c : ℝ} (hc : 0 < c) {ν₀ : ℝ → ℝ}
+theorem corollary1_lundh (hd : 3 ≤ d) {c : ℝ} {ν₀ : ℝ → ℝ}
     (h : Admissible (fun x : Space d ↦ c * (1 - ‖x‖)) fun x ↦ ν₀ ‖x‖)
     (hN : IsPoissonProcess P N (intensity (ball 0 1) fun x ↦ ν₀ ‖x‖)) :
     PercolationDiffusion P N (fun x ↦ c * (1 - ‖x‖)) ↔

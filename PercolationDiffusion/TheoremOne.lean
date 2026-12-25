@@ -55,7 +55,14 @@ theorem theorem1 (hd : 3 ≤ d) (h : Admissible φ ν)
     (PercolationDiffusion P N φ ↔
         (volume : Measure (Space d)).toSphere {τ | balayage φ ν τ ≠ ∞} ≠ 0) ∧
       (PercolationDiffusion P N φ → ∀ᵐ ω ∂P, Avoidable (archipelago (ball 0 1) φ (N ω))) := by
-  sorry
+  have := hN.isProbabilityMeasure
+  refine ⟨⟨fun hp ↦ hp.balayage_ne_top hd h hN, fun hb ↦ ?_⟩,
+    fun hp ↦ ae_avoidable_of_balayage hd h hN (hp.balayage_ne_top hd h hN)⟩
+  have h1 := ae_avoidable_of_balayage hd h hN hb
+  intro h0
+  have h2 : ∀ᵐ _ ∂P, False := by
+    filter_upwards [h1, measure_eq_zero_iff_ae_notMem.1 h0] with ω ha hb using hb ha
+  simp [IsProbabilityMeasure.ne_zero] at h2
 
 /-- The second formulation of Theorem 1: percolation diffusion occurs if and only if the balayage is
 *bounded* on a set of positive measure. -/
@@ -80,10 +87,18 @@ theorem corollary1 (hd : 3 ≤ d) {φ₀ ν₀ : ℝ → ℝ}
     (hN : IsPoissonProcess P N (intensity (ball 0 1) fun x ↦ ν₀ ‖x‖)) :
     PercolationDiffusion P N (fun x ↦ φ₀ ‖x‖) ↔
       ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal ((1 - t) * φ₀ t ^ (d - 2) * ν₀ t) ≠ ∞ := by
-  sorry
+  rw [(theorem1 hd h hN).1]
+  have hb := balayage_radial_ne_top_iff hd h
+  simp only [hb]
+  by_cases hI : ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal ((1 - t) * φ₀ t ^ (d - 2) * ν₀ t) = ∞
+  · simp [hI]
+  · have : NeZero d := ⟨by omega⟩
+    have : Nontrivial (Space d) :=
+      Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+    simp [hI, NeZero.ne, (measure_ball_pos volume (0 : Space d) one_pos).ne']
 
 /-- **Lundh's theorem**, the case `φ(t) = c (1 - t)` of Corollary 1: the condition is (11). -/
-theorem corollary1_lundh (hd : 3 ≤ d) {c : ℝ} (hc : 0 < c) {ν₀ : ℝ → ℝ}
+theorem corollary1_lundh (hd : 3 ≤ d) {c : ℝ} {ν₀ : ℝ → ℝ}
     (h : Admissible (fun x : Space d ↦ c * (1 - ‖x‖)) fun x ↦ ν₀ ‖x‖)
     (hN : IsPoissonProcess P N (intensity (ball 0 1) fun x ↦ ν₀ ‖x‖)) :
     PercolationDiffusion P N (fun x ↦ c * (1 - ‖x‖)) ↔

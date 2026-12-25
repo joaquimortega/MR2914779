@@ -1,5 +1,5 @@
 # M01 — Superharmonic functions and avoidable sets
-Files `Superharmonic.lean` (copied from MR2297888, complete) and `Bridge.lean`.
+Files `Superharmonic.lean` (copied from MR2297888, complete) , `SuperharmonicTools.lean` and `Bridge.lean`.
 
 "Superharmonic" in this project means *continuous* and with the local super-mean-value property. The harmonic measure is the infimum of the upper functions `v ≥ 0`, superharmonic on `D \ A`, with lower limits `≥ 1` at the points of `A`.
 For relatively closed `A` this is the usual harmonic measure (MR2297888 discusses it, and proves the relation with exhaustions).
@@ -13,3 +13,9 @@ Define `v = 1` on `A` and `v = w` off `A` (`Set.piecewise` or `if`). Then `0 ≤
 
 ## `SuperharmonicOn.avoidable`
 `v` restricted to `𝔹 \ A` is an upper function: superharmonic (`mono`), `≥ 0`, and at `ξ ∈ A` continuity gives `v x ≥ v ξ - δ ≥ 1 - δ` near `ξ`. If `v x₀ < 1` with `x₀ ∈ 𝔹`, then `x₀ ∉ A` because `v ≥ 1` on `A`; `harmonicMeasure_le` gives `ω(x₀) ≤ v x₀ < 1`.
+
+## `SuperharmonicTools.lean`
+The definition asks for the super-mean-value property on small balls only, and the radii may depend on the function; so it does not pass directly to infinite sums. The statements of this file repair this.
+* `integral_sphere_le_of_closedBall` (proved): compare `v` on `ball x s` with the harmonic function with the same boundary values.
+* `setAverage_ball_le`: integrate the last inequality for the radii `r ∈ (0, s)` (`closedBall x r ⊆ U`) with `r^(d-1)dr`: polar coordinates `setIntegral_ball_zero_eq_integral_Ioo` (Tau Ceti, `HaarToSphere`) after the translation by `x`; the constant function gives the volume of the ball. (The comparison on the ball itself goes in the wrong direction.)
+* `superharmonicOn_tsum`, `comp_smul` (proved).

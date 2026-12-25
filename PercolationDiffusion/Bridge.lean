@@ -26,12 +26,56 @@ variable {d : ℕ} {A : Set (Space d)} {v : Space d → ℝ}
 
 /-- An avoidable set carries a superharmonic function on the whole ball which is `1` on the set and
 smaller than `1` somewhere. -/
-theorem Avoidable.exists_superharmonicOn (hA : A ⊆ ball 0 1) (hcl : IsOpen (ball 0 1 \ A))
-    (h : Avoidable A) :
+theorem Avoidable.exists_superharmonicOn (hcl : IsOpen (ball 0 1 \ A)) (h : Avoidable A) :
     ∃ v : Space d → ℝ, SuperharmonicOn v (ball 0 1) ∧ (∀ x ∈ ball (0 : Space d) 1, 0 ≤ v x) ∧
       (∀ x ∈ ball (0 : Space d) 1, v x ≤ 1) ∧ (∀ x ∈ A, v x = 1) ∧
       ∃ x ∈ ball (0 : Space d) 1, v x < 1 := by
-  sorry
+  classical
+  obtain ⟨x₀, hx₀, hlt⟩ := h
+  obtain ⟨u, hu, hux⟩ := exists_isSupersolution_lt hx₀ hlt
+  have hw := hu.min_one hcl
+  set w : Space d → ℝ := fun x ↦ min (u x) 1
+  set v : Space d → ℝ := fun x ↦ if x ∈ A then 1 else w x
+  have hvA : ∀ x ∈ A, v x = 1 := fun x hx ↦ ite_eq_left hx
+  have hvn : EqOn v w (ball 0 1 \ A) := fun x hx ↦ ite_eq_right hx.2
+  have hv1 : ∀ x, v x ≤ 1 := fun x ↦ by
+    by_cases hx : x ∈ A
+    · exact (hvA x hx).le
+    · simp only [v, ite_eq_right hx]; exact min_le_right _ _
+  have hsw : SuperharmonicOn v (ball 0 1 \ A) := hw.superharmonicOn.congr hcl hvn
+  have hc : ContinuousOn v (ball 0 1) := by
+    intro ξ hξ
+    by_cases hA : ξ ∈ A
+    · refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
+      · rw [hvA ξ hA] at ha
+        have := eventually_nhdsWithin_iff.1 (hw.boundary ξ hA ((1 - a) / 2) (by linarith))
+        filter_upwards [mem_nhdsWithin_of_mem_nhds this, self_mem_nhdsWithin] with z hz hzb
+        by_cases hzA : z ∈ A
+        · rwa [hvA z hzA]
+        · rw [hvn ⟨hzb, hzA⟩]; linarith [hz ⟨hzb, hzA⟩]
+      · rw [hvA ξ hA] at ha
+        exact Eventually.of_forall fun z ↦ (hv1 z).trans_lt ha
+    · exact (hsw.continuousOn.continuousAt (hcl.mem_nhds ⟨hξ, hA⟩)).continuousWithinAt
+  refine ⟨v, ⟨hc, fun ξ hξ ↦ ?_⟩, fun ξ hξ ↦ ?_, fun ξ _ ↦ hv1 ξ, hvA, x₀, hx₀.1, ?_⟩
+  · by_cases hA : ξ ∈ A
+    · obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (isOpen_ball.mem_nhds hξ)
+      filter_upwards [Ioo_mem_nhdsGT hε] with s hs
+      rw [hvA ξ hA]
+      have hi : IntegrableOn v (ball ξ s) :=
+        ((hc.mono hεU).integrableOn_compact (isCompact_closedBall ξ ε)).mono_set
+          (ball_subset_closedBall.trans (closedBall_subset_closedBall hs.2.le))
+      have hpos := (measure_ball_pos volume ξ hs.1).ne'
+      calc ⨍ y in ball ξ s, v y ≤ ⨍ _ in ball ξ s, (1 : ℝ) := by
+            rw [setAverage_eq, setAverage_eq]
+            exact smul_le_smul_of_nonneg_left (setIntegral_mono_on hi
+              (integrableOn_const measure_ball_lt_top.ne) measurableSet_ball fun z _ ↦ hv1 z)
+              (inv_nonneg.2 measureReal_nonneg)
+        _ = 1 := setAverage_const hpos measure_ball_lt_top.ne 1
+    · exact hsw.setAverage_le ξ ⟨hξ, hA⟩
+  · by_cases hA : ξ ∈ A
+    · rw [hvA ξ hA]; exact zero_le_one
+    · rw [hvn ⟨hξ, hA⟩]; exact hw.nonneg ξ ⟨hξ, hA⟩
+  · rw [hvn hx₀]; exact min_lt_of_left_lt hux
 
 /-- A nonnegative superharmonic function on the ball, at least `1` on `A` and less than `1`
 somewhere, shows that `A` is avoidable. -/

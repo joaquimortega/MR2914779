@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PercolationDiffusion.Green
+public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 
 /-!
 # A superharmonic function and its limit measure
@@ -15,7 +16,7 @@ closed ball, a weak limit of `(1 - |y|) fₙ(y) dy`. It plays the role of the Ri
 of its boundary measure at the same time. This file constructs `Λ` and gives the two properties
 that Lemma 1 needs: an upper bound for the kernel integrals, and a bound for capacities. The second
 part studies the kernel integrals near the sphere, by differentiation of `Λ` with respect to the
-surface measure. Blueprint: `blueprint/M05_LemmaOne.md`, Step 4.
+surface measure. Blueprint: `blueprint/M05_LemmaOne.md`, Part 2.
 -/
 
 @[expose] public noncomputable section
@@ -101,7 +102,7 @@ theorem IsLimitMeasure.exists_density (hd : 3 ≤ d) (hΛ : IsLimitMeasure v Λ)
 /-- If `v` is less than `1` somewhere, its boundary density is less than `1` on a set of positive
 measure. -/
 theorem IsLimitMeasure.measure_density_lt_one_ne_zero (hd : 3 ≤ d) (hΛ : IsLimitMeasure v Λ)
-    {θ : sphere (0 : Space d) 1 → ℝ≥0} (hθm : Measurable θ)
+    {θ : sphere (0 : Space d) 1 → ℝ≥0}
     (hθ : ∀ T : Set (sphere (0 : Space d) 1), MeasurableSet T →
       ∫⁻ τ in T, θ τ ∂volume.toSphere ≤ Λ (Subtype.val '' T))
     (hlt : ∃ x ∈ ball (0 : Space d) 1, v x < 1) :

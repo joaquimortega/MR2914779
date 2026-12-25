@@ -16,7 +16,7 @@ public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 If `W(A, τ) < ∞` for the points `τ` of a set `T` of positive measure on the sphere, then `A` is
 avoidable. The superharmonic function that shows it is `1 - h + ∑ₖ Hₖ pₖ`: here `h` is the harmonic
 measure of `T`, `Hₖ` its supremum on the cube `Qₖ` and `pₖ` a Green potential with `pₖ ≥ 1` on
-`A ∩ Qₖ`. Blueprint: `blueprint/M05_LemmaOne.md`, Step 2.
+`A ∩ Qₖ`. Blueprint: `blueprint/M05_LemmaOne.md`, Part 1.
 -/
 
 @[expose] public noncomputable section
@@ -31,12 +31,20 @@ variable {d : ℕ} {A E : Set (Space d)} {a : ℕ → Space d} {ℓ : ℕ → �
 /-- The neighbourhood of radius `ℓ / 4` of the cube with side `ℓ`. -/
 def fatCube (a : Space d) (ℓ : ℝ) : Set (Space d) := cthickening (ℓ / 4) (cube a ℓ)
 
-/-- The fat Whitney cubes lie in the ball: `1 - |y| ≥ (1 - |x|) / 2` for `x ∈ Qₖ` and `y` in the
-fat cube. -/
-theorem IsWhitney.half_le_one_sub_norm (h : IsWhitney a ℓ) (hd : d ≠ 0) {k : ℕ} {x y : Space d}
-    (hx : x ∈ cube (a k) (ℓ k)) (hy : y ∈ fatCube (a k) (ℓ k)) :
+/-- The fat Whitney cubes lie in the ball, at a distance to the sphere comparable with their
+sides. -/
+theorem IsWhitney.half_le_one_sub_norm (h : IsWhitney a ℓ) (hd : d ≠ 0) {k : ℕ} {y : Space d}
+    (hy : y ∈ fatCube (a k) (ℓ k)) :
     ℓ k / 2 ≤ 1 - ‖y‖ ∧ 1 - ‖y‖ ≤ 7 * (√d * ℓ k) := by
-  sorry
+  have hl := h.pos k
+  have h1 : (1 : ℝ) ≤ √d := Real.one_le_sqrt.2 (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hd)
+  rw [fatCube, (isCompact_cube _ _).cthickening_eq_biUnion_closedBall (by positivity)] at hy
+  simp only [mem_iUnion, mem_closedBall, dist_eq_norm] at hy
+  obtain ⟨z, hz, hyz⟩ := hy
+  have h2 := h.diam_le k z hz
+  have h3 := h.one_sub_norm_le hz
+  have h4 := abs_le.1 (abs_norm_sub_norm_le y z)
+  constructor <;> nlinarith
 
 /-- A compact subset `E` of a cube of side `ℓ` has a smooth density `g ≥ 0`, carried by the fat
 cube, with mass at most `C cap E` (up to an error) and Newtonian potential at least `1` on `E`. -/
@@ -56,14 +64,6 @@ theorem exists_poissonIntegral_le (hd : 3 ≤ d) :
         ENNReal.ofReal (ballPoissonIntegral (T.indicator 1) x) ≤
           C * ∫⁻ τ in T, ENNReal.ofReal (ℓ k / infDist (τ : Space d) (cube (a k) (ℓ k)) ^ d)
             ∂volume.toSphere := by
-  sorry
-
-/-- The means of a superharmonic function on the spheres around the centre are at most its value
-at the centre. -/
-theorem SuperharmonicOn.integral_sphere_le (hd : d ≠ 0) {v : Space d → ℝ}
-    (hv : SuperharmonicOn v (ball 0 1)) (hr0 : 0 < r) (hr : r < 1) :
-    ∫ θ : sphere (0 : Space d) 1, v (r • (θ : Space d)) ∂volume.toSphere ≤
-      (volume : Measure (Space d)).toSphere.real univ * v 0 := by
   sorry
 
 /-- The Wiener-type series is a measurable function of the point of the sphere. -/
