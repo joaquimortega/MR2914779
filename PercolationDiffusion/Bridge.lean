@@ -82,6 +82,13 @@ somewhere, shows that `A` is avoidable. -/
 theorem SuperharmonicOn.avoidable (hA : A ⊆ ball 0 1) (hv : SuperharmonicOn v (ball 0 1))
     (h0 : ∀ x ∈ ball (0 : Space d) 1, 0 ≤ v x) (h1 : ∀ x ∈ A, 1 ≤ v x)
     (hlt : ∃ x ∈ ball (0 : Space d) 1, v x < 1) : Avoidable A := by
-  sorry
+  obtain ⟨x₀, hx₀, hvx₀⟩ := hlt
+  have hx₀A : x₀ ∉ A := fun h ↦ (h1 x₀ h).not_gt hvx₀
+  have hs : IsSupersolution (ball 0 1) A v := by
+    refine ⟨⟨hv.continuousOn.mono sdiff_subset, fun x hx ↦ hv.setAverage_le x hx.1⟩,
+      fun x hx ↦ h0 x hx.1, fun ξ hξ δ hδ ↦ ?_⟩
+    have hc : ContinuousAt v ξ := hv.continuousOn.continuousAt (isOpen_ball.mem_nhds (hA hξ))
+    exact nhdsWithin_le_nhds (hc.eventually (eventually_ge_nhds (by linarith [h1 ξ hξ])))
+  exact ⟨x₀, ⟨hx₀, hx₀A⟩, (harmonicMeasure_le hs ⟨hx₀, hx₀A⟩).trans_lt hvx₀⟩
 
 end PD

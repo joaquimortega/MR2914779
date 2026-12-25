@@ -66,3 +66,9 @@ So some `T(j,m)` has `σ > 0`; let `T ⊆ T(j,m)` be compact with `σ(T) > 0` (i
 Hence `W < ∞` a.e. on `T`, which has positive measure.
 
 *Remark.* `∑ₖℓₖGνₖ(y) ≤ C(1-|y|)` is false (logarithm: `A = {|y| ≤ 1-ε}` has `∫W ~ log(1/ε)`), so some differentiation theorem or maximal function is needed.
+
+## Implementation notes (`LimitMeasure.lean`)
+* `capacity_le`: uniformity on `Q` follows from joint continuity of `(1-χ(y))K(x,y)` on `Q × closedBall`, with a finite net taken in `Q` instead of the compactness of the image in `C(closedBall)`.
+* `measure_singleton`: the bump is the tent `max 0 (1 - 2|y-x|/|x'-x|)`.
+* The hypothesis `χ ≤ 1` of the field `IsLimitMeasure.capacity_le` is not used in its proof.
+* Extra import: `TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution` (`locallyIntegrable_newtonianKernel`).
