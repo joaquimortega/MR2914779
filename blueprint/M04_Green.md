@@ -28,3 +28,14 @@ principle `⨍_{B(x,ρ)} w ≤ w(x)` holds for all `ρ > 0` (`SuperharmonicOn.se
 Look in Tau Ceti and in MR2297888 (`UnavoidableBalls/Regular.lean`, `Kernel.lean`) for mollifications of superharmonic functions before proving this again.
 **`eq_greenPotential`.** For `|x| > t`, `g` is equal near `x` to a harmonic function, so `Δ g = 0` there; the support is in `closedBall 0 t`. Let `f = -Δ g`, smooth with compact support in `𝔹`, and `h = g - ∫G(·,y)f(y)dy`: continuous on the closed ball, `0` on the sphere (`g = K(1-1) = 0`), `Δ h = Δ g + f = 0`. `eqOn_closure_of_laplacian_eq_of_eqOn_frontier`.
 **`exists_tendsto_greenPotential`.** For `n ∈ ℕ` take `rₙ = 1 - 1/(n+2)`, `εₙ = 1/(n+1)`; `wₙ` from the first statement, `gₙ` from the second with error `εₙ`, `fₙ = -Δ gₙ ≥ 0` (`Δ g` is smooth: `laplacian_eq_iteratedFDeriv_stdOrthonormalBasis`, `ContDiff.sum`, `ContDiff.iteratedFDeriv_right`). For `|x| ≤ r < 1` and `n` with `rₙ ≥ r`: `|G fₙ(x) - v(x)| ≤ |gₙ - wₙ| + εₙ ≤ 2εₙ`.
+
+## Implementation notes
+* SIMPLIFICATION (`Green.lean`): no parameter integral for `D(a,b)`. The mean value theorem gives
+  `p b^(-p-1) (b-a) ≤ a^(-p) - b^(-p) ≤ p a^(-p-1) (b-a)` for `0 < a ≤ b`, hence on `{|x|<1, |y|≤1, x≠y}` two continuous
+  bounds `c_d p (1-|x|²)(1+|y|) b^(-p-1) ≤ K ≤ (same) a^(-p-1)`, equal on `|y| = 1`. Continuity at the sphere is a squeeze;
+  the lower bound at `b = 1` gives the estimate for `G(0,y)`.
+* SIMPLIFICATION (`Δ g_δ ≤ 0`): no strict mean value inequality with a quadratic. If `Δ g > 0` near `x₀`, then on a small
+  ball `g` is subharmonic and superharmonic, so it lies on both sides of the harmonic function with its boundary values;
+  hence `g` is harmonic near `x₀`, a contradiction.
+* Radiality: the identity `g = h` far from the origin compares the sphere integrals of `η(y) w(x+y)` and `η(y) h(x)` radius by
+  radius, so no radial integral of `η` is computed.
