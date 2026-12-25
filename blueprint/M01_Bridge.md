@@ -26,3 +26,4 @@ The definition asks for the super-mean-value property on small balls only, and t
   `SuperharmonicOn.exists_harmonicOnNhd_ball_le` (the comparison with the harmonic function with the
   same values on a sphere; also used in `GreenApprox.lean`) and `SuperharmonicOn.setIntegral_ball_le`
   (`∫_{B(x,s)} v ≤ |B(x,s)| v(x)`, from which `setAverage_ball_le` follows).
+* `Bridge.lean`: the two directions are proved for a general open set `D` (`exists_superharmonicOn_of_harmonicMeasure_lt`, `SuperharmonicOn.harmonicMeasure_lt_one`); the ball and Section 5 (`D = ℝᵈ`) are special cases.

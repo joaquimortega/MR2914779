@@ -198,26 +198,8 @@ theorem archipelago_subset (h : Admissible φ ν) (ξ : Measure (Space d)) :
 /-- The set `Ω_𝒫 = 𝔹 \ A_𝒫` is open, for regular realisations. -/
 theorem isOpen_diff_archipelago (h : Admissible φ ν) {ξ : Measure (Space d)}
     (hξ : IsRegularIn (ball 0 1) ξ) : IsOpen (ball 0 1 \ archipelago (ball 0 1) φ ξ) := by
-  refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
-  have hx1 : ‖x‖ < 1 := mem_ball_zero_iff.1 hx.1
-  set r : ℝ := (1 - ‖x‖) / 2 with hr
-  have hr0 : 0 < r := by rw [hr]; linarith
-  have hV : closedBall x r ⊆ ball 0 1 := by
-    refine closedBall_subset_ball' ?_
-    rw [dist_zero_right, hr]; linarith
-  obtain ⟨K, hKb, hK, hVK⟩ := h.exists_hatSet_subset hV (isCompact_closedBall _ _)
-  set F : Set (Space d) := ⋃ p ∈ {p ∈ K | ξ {p} ≠ 0}, closedBall p (φ p)
-  have hF : IsClosed F :=
-    (hξ.finite_atoms K hKb hK).isClosed_biUnion fun _ _ ↦ isClosed_closedBall
-  have hxF : x ∉ F := by
-    intro hxF
-    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hxF
-    exact hx.2 (mem_archipelago_iff.2 ⟨p, ⟨hKb hp.1, hp.2⟩, hxp⟩)
-  filter_upwards [ball_mem_nhds x hr0, hF.isOpen_compl.mem_nhds hxF] with y hy hyF
-  refine ⟨hV (ball_subset_closedBall hy), fun hyA ↦ ?_⟩
-  obtain ⟨p, hp, hyp⟩ := mem_archipelago_iff.1 hyA
-  have hpK : p ∈ K := hVK ⟨hp.1, y, hyp, ball_subset_closedBall hy⟩
-  exact hyF (mem_iUnion₂.2 ⟨p, ⟨hpK, hp.2⟩, hyp⟩)
+  exact isOpen_diff_archipelago_of_hatSet_subset isOpen_ball
+    (fun _ hQ hQc ↦ h.exists_hatSet_subset hQ hQc) hξ
 
 /-- The sets `Q̂` of the Whitney cubes have bounded overlap: each `Q̂ₖ` meets at most `n` of the
 sets `Q̂ⱼ`. -/

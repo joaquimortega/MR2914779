@@ -326,17 +326,10 @@ theorem exists_encard_hatSet_le (h : AdmissibleInSpace φ ν) :
 /-- The archipelago of a regular realisation is closed. -/
 theorem isClosed_archipelago (h : AdmissibleInSpace φ ν) {ξ : Measure (Space d)}
     (hξ : IsRegularIn univ ξ) : IsClosed (archipelago univ φ ξ) := by
-  have e : archipelago univ φ ξ =
-      ⋃ p : {p : Space d // ξ {p} ≠ 0}, closedBall (p : Space d) (φ p) := by
-    ext x
-    simp only [archipelago, mem_univ, true_and, mem_iUnion, Subtype.exists, mem_ofPred_eq]
-  rw [e]
-  refine LocallyFinite.isClosed_iUnion (fun x ↦ ?_) fun _ ↦ isClosed_closedBall
-  obtain ⟨K, hK, hsub⟩ := h.exists_hatSet_subset (isCompact_closedBall x 1)
-  refine ⟨closedBall x 1, closedBall_mem_nhds x one_pos, ?_⟩
-  refine ((hξ.finite_atoms K (subset_univ _) hK).preimage
-    (f := Subtype.val) Subtype.val_injective.injOn).subset fun p hp ↦ ?_
-  exact ⟨hsub ⟨mem_univ _, hp⟩, p.property⟩
+  rw [← isOpen_compl_iff, compl_eq_univ_sdiff]
+  refine isOpen_diff_archipelago_of_hatSet_subset isOpen_univ (fun Q _ hQ ↦ ?_) hξ
+  obtain ⟨K, hK, hQK⟩ := h.exists_hatSet_subset hQ
+  exact ⟨K, subset_univ _, hK, hQK⟩
 
 /-- The capacities `cap (A_𝒫 ∩ Q)` of compact sets are random variables. -/
 theorem aemeasurable_capacity (h : AdmissibleInSpace φ ν) {Ω : Type*} [MeasurableSpace Ω]
@@ -345,11 +338,8 @@ theorem aemeasurable_capacity (h : AdmissibleInSpace φ ν) {Ω : Type*} [Measur
     AEMeasurable (fun ω ↦ capacity (archipelago univ φ (N ω) ∩ Q)) P := by
   have := sigmaFinite_intensity (univ : Set (Space d)) ν
   obtain ⟨K, hK, hQK⟩ := h.exists_hatSet_subset hQ
-  refine ⟨fun ω ↦ capFunctional univ φ Q (N ω),
-    (measurable_capFunctional MeasurableSet.univ h.measurable_radius hQ).comp hN.1, ?_⟩
-  filter_upwards [hN.ae_isRegularIn isOpen_univ fun K _ hc ↦ h.intensity_lt_top hc] with ω hω
-  exact (capFunctional_eq_capacity MeasurableSet.univ h.measurable_radius hQ hK (subset_univ _)
-    hQK hω).symm
+  exact hN.aemeasurable_capacity_archipelago isOpen_univ h.measurable_radius
+    (fun K _ hc ↦ h.intensity_lt_top hc) hQ hK (subset_univ _) hQK
 
 end AdmissibleInSpace
 

@@ -87,6 +87,37 @@ private theorem integrable_green_mul (hd : 3 ≤ d) {f : Space d → ℝ} (hf : 
   exact mul_le_mul_of_nonneg_right
     (ballGreenKernel_le_newtonianKernel_sub (by omega) x y) (hf0 y)
 
+/-- A cut-off which is `0` near `c` and `1` at distance at least `η` from `c`. -/
+def bump (c : Space d) (η : ℝ) (y : Space d) : ℝ := max 0 (min 1 (2 * dist y c / η - 1))
+
+/-- The cut-off is continuous. -/
+theorem continuous_bump (c : Space d) (η : ℝ) : Continuous (bump c η) := by
+  unfold bump; fun_prop
+
+/-- The cut-off is nonnegative. -/
+theorem bump_nonneg (c : Space d) (η : ℝ) (y : Space d) : 0 ≤ bump c η y :=
+  le_max_left _ _
+
+/-- The cut-off is at most `1`. -/
+theorem bump_le_one (c : Space d) (η : ℝ) (y : Space d) : bump c η y ≤ 1 :=
+  max_le zero_le_one (min_le_left _ _)
+
+/-- The cut-off vanishes near the pole. -/
+theorem bump_eventually_eq_zero (c : Space d) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ y in 𝓝 c, bump c η y = 0 := by
+  filter_upwards [ball_mem_nhds c (half_pos hη)] with y hy
+  rw [mem_ball] at hy
+  refine max_eq_left (min_le_of_right_le ?_)
+  rw [sub_nonpos, div_le_one hη]
+  linarith
+
+/-- The cut-off is `1` far from the pole. -/
+theorem bump_eq_one {c y : Space d} {η : ℝ} (hη : 0 < η) (h : η ≤ dist y c) :
+    bump c η y = 1 := by
+  have : 1 ≤ 2 * dist y c / η - 1 := by
+    rw [le_sub_iff_add_le, le_div_iff₀ hη]; linarith
+  rw [bump, min_eq_left this, max_eq_right zero_le_one]
+
 /-- A multiple of the quotient kernel by a cut-off which vanishes near the pole is continuous on
 the closed ball. -/
 theorem continuousOn_cut_mul_kernel (hd : 3 ≤ d) {ψ : Space d → ℝ} (hψ : Continuous ψ)

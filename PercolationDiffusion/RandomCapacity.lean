@@ -156,4 +156,38 @@ theorem capacity_archipelago_inter_le (hd : 3 ≤ d) (hφ0 : ∀ p ∈ D, 0 ≤ 
         (lintegral_finset _ _).symm
     _ ≤ _ := lintegral_mono_set fun p hp ↦ (hf.mem_toFinset.1 hp).1
 
+/-- If the centres of the obstacles that meet a compact set lie in a compact subset of the open set
+`D`, the capacity of the archipelago in the compact set is a random variable. -/
+theorem IsPoissonProcess.aemeasurable_capacity_archipelago {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {N : Ω → Measure (Space d)} {Λ : Measure (Space d)} [SigmaFinite Λ]
+    (hN : IsPoissonProcess P N Λ) (hD : IsOpen D) (hφ : Measurable φ)
+    (hΛ : ∀ K ⊆ D, IsCompact K → Λ K < ∞) (hQ : IsCompact Q) {K : Set (Space d)}
+    (hK : IsCompact K) (hKD : K ⊆ D) (hQK : hatSet D φ Q ⊆ K) :
+    AEMeasurable (fun ω ↦ capacity (archipelago D φ (N ω) ∩ Q)) P := by
+  refine ⟨fun ω ↦ capFunctional D φ Q (N ω),
+    (measurable_capFunctional hD.measurableSet hφ hQ).comp hN.1, ?_⟩
+  filter_upwards [hN.ae_isRegularIn hD hΛ] with ω hω
+  exact (capFunctional_eq_capacity hD.measurableSet hφ hQ hK hKD hQK hω).symm
+
+/-- If the centres of the obstacles that meet a compact subset of the open set `D` lie in a compact
+subset of `D`, the complement in `D` of the archipelago of a regular realisation is open. -/
+theorem isOpen_diff_archipelago_of_hatSet_subset (hD : IsOpen D)
+    (hK : ∀ Q ⊆ D, IsCompact Q → ∃ K ⊆ D, IsCompact K ∧ hatSet D φ Q ⊆ K)
+    (hξ : IsRegularIn D ξ) : IsOpen (D \ archipelago D φ ξ) := by
+  refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
+  obtain ⟨r, hr0, hV⟩ := nhds_basis_closedBall.mem_iff.1 (hD.mem_nhds hx.1)
+  obtain ⟨K, hKD, hKc, hVK⟩ := hK _ hV (isCompact_closedBall _ _)
+  set F : Set (Space d) := ⋃ p ∈ {p ∈ K | ξ {p} ≠ 0}, closedBall p (φ p)
+  have hF : IsClosed F :=
+    (hξ.finite_atoms K hKD hKc).isClosed_biUnion fun _ _ ↦ isClosed_closedBall
+  have hxF : x ∉ F := by
+    intro hxF
+    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hxF
+    exact hx.2 (mem_archipelago_iff.2 ⟨p, ⟨hKD hp.1, hp.2⟩, hxp⟩)
+  filter_upwards [ball_mem_nhds x hr0, hF.isOpen_compl.mem_nhds hxF] with y hy hyF
+  refine ⟨hV (ball_subset_closedBall hy), fun hyA ↦ ?_⟩
+  obtain ⟨p, hp, hyp⟩ := mem_archipelago_iff.1 hyA
+  have hpK : p ∈ K := hVK ⟨hp.1, y, hyp, ball_subset_closedBall hy⟩
+  exact hyF (mem_iUnion₂.2 ⟨p, ⟨hpK, hp.2⟩, hyp⟩)
+
 end PD

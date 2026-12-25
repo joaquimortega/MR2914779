@@ -221,10 +221,8 @@ theorem aemeasurable_capacity (h : Admissible φ ν) {Ω : Type*} [MeasurableSpa
     AEMeasurable (fun ω ↦ capacity (archipelago (ball 0 1) φ (N ω) ∩ Q)) P := by
   have := sigmaFinite_intensity (ball 0 1) ν
   obtain ⟨K, hKb, hK, hQK⟩ := h.exists_hatSet_subset hQb hQ
-  refine ⟨fun ω ↦ capFunctional (ball 0 1) φ Q (N ω),
-    (measurable_capFunctional measurableSet_ball h.measurable_radius hQ).comp hN.1, ?_⟩
-  filter_upwards [hN.ae_isRegularIn isOpen_ball fun K hK hc ↦ h.intensity_lt_top hK hc] with ω hω
-  exact (capFunctional_eq_capacity measurableSet_ball h.measurable_radius hQ hK hKb hQK hω).symm
+  exact hN.aemeasurable_capacity_archipelago isOpen_ball h.measurable_radius
+    (fun K hK hc ↦ h.intensity_lt_top hK hc) hQ hK hKb hQK
 
 /-- **Proposition 1.** `𝔼 [W(A_𝒫, τ)] ∼ ∫_𝔹 (1 - |x|²)² / |τ - x|^d φ(x)^(d-2) ν(x) dx`, with a
 constant that does not depend on the point `τ` of the sphere. -/

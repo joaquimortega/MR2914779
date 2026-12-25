@@ -9,3 +9,4 @@ File `RandomCapacity.lean`. The paper does not speak of measurability. Notation 
 
 ## Implementation notes
 * The proof follows the document. Membership in the archipelago is the public lemma `mem_archipelago_iff`.
+* Common to the ball and to Section 5: `IsPoissonProcess.aemeasurable_capacity_archipelago`, `isOpen_diff_archipelago_of_hatSet_subset`, for a general open set `D`.

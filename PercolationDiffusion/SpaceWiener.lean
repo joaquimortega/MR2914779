@@ -41,62 +41,16 @@ theorem AvoidableInSpace.exists_superharmonicOn (hA : IsClosed A)
     (h : AvoidableInSpace A) :
     ∃ v : Space d → ℝ, SuperharmonicOn v univ ∧ (∀ x, 0 ≤ v x) ∧ (∀ x, v x ≤ 1) ∧
       (∀ x ∈ A, v x = 1) ∧ ∀ ε > (0 : ℝ), ∃ x, v x < ε := by
-  classical
   obtain ⟨x₀, hx₀, hx₀lt⟩ := h
-  have hD : (univ : Set (Space d)) \ A = Aᶜ := (compl_eq_univ_sdiff A).symm
-  have hopen : IsOpen ((univ : Set (Space d)) \ A) := hD ▸ hA.isOpen_compl
-  have hx₀D : x₀ ∈ (univ : Set (Space d)) \ A := ⟨mem_univ _, hx₀⟩
-  obtain ⟨u, hu, hux⟩ := exists_isSupersolution_lt hx₀D hx₀lt
-  have hw := hu.min_one hopen
-  set w : Space d → ℝ := fun x ↦ min (u x) 1
-  set v₀ : Space d → ℝ := fun x ↦ if x ∈ A then 1 else w x
-  have hvA : ∀ x ∈ A, v₀ x = 1 := fun x hx ↦ ite_eq_left hx
-  have hvn : EqOn v₀ w (univ \ A) := fun x hx ↦ ite_eq_right hx.2
-  have hv1 : ∀ x, v₀ x ≤ 1 := fun x ↦ by
-    by_cases hx : x ∈ A
-    · exact (hvA x hx).le
-    · simp only [v₀, ite_eq_right hx]; exact min_le_right _ _
-  have hv0 : ∀ x, 0 ≤ v₀ x := fun x ↦ by
-    by_cases hx : x ∈ A
-    · rw [hvA x hx]; exact zero_le_one
-    · rw [hvn ⟨mem_univ _, hx⟩]; exact hw.nonneg x ⟨mem_univ _, hx⟩
-  have hsw : SuperharmonicOn v₀ (univ \ A) := hw.superharmonicOn.congr hopen hvn
-  have hc : Continuous v₀ := by
-    refine continuous_iff_continuousAt.2 fun ξ ↦ ?_
-    by_cases hξ : ξ ∈ A
-    · refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-      · rw [hvA ξ hξ] at ha
-        have := eventually_nhdsWithin_iff.1 (hw.boundary ξ hξ ((1 - a) / 2) (by linarith))
-        filter_upwards [this] with z hz
-        by_cases hzA : z ∈ A
-        · rwa [hvA z hzA]
-        · rw [hvn ⟨mem_univ _, hzA⟩]; linarith [hz ⟨mem_univ _, hzA⟩]
-      · rw [hvA ξ hξ] at ha
-        exact Eventually.of_forall fun z ↦ (hv1 z).trans_lt ha
-    · exact hsw.continuousOn.continuousAt (hopen.mem_nhds ⟨mem_univ _, hξ⟩)
-  have hsv : SuperharmonicOn v₀ univ := by
-    refine ⟨hc.continuousOn, fun ξ _ ↦ ?_⟩
-    by_cases hξ : ξ ∈ A
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      rw [hvA ξ hξ]
-      have hi : IntegrableOn v₀ (ball ξ t) :=
-        (hc.continuousOn.integrableOn_compact (isCompact_closedBall ξ t)).mono_set
-          ball_subset_closedBall
-      have hpos := (measure_ball_pos volume ξ ht).ne'
-      calc ⨍ y in ball ξ t, v₀ y ≤ ⨍ _ in ball ξ t, (1 : ℝ) := by
-            rw [setAverage_eq, setAverage_eq]
-            exact smul_le_smul_of_nonneg_left (setIntegral_mono_on hi
-              (integrableOn_const measure_ball_lt_top.ne) measurableSet_ball fun z _ ↦ hv1 z)
-              (inv_nonneg.2 measureReal_nonneg)
-        _ = 1 := setAverage_const hpos measure_ball_lt_top.ne 1
-    · exact hsw.setAverage_le ξ ⟨mem_univ _, hξ⟩
+  have hopen : IsOpen ((univ : Set (Space d)) \ A) := by
+    rw [← compl_eq_univ_sdiff]; exact hA.isOpen_compl
+  obtain ⟨v₀, hsv, hv0', hv1, hvA, x₁, -, hx₁⟩ :=
+    exists_superharmonicOn_of_harmonicMeasure_lt isOpen_univ hopen ⟨mem_univ _, hx₀⟩ hx₀lt
+  have hv0 x : 0 ≤ v₀ x := hv0' x (mem_univ x)
   set m : ℝ := sInf (range v₀) with hm
   have hbdd : BddBelow (range v₀) := ⟨0, by rintro _ ⟨x, rfl⟩; exact hv0 x⟩
   have hmle : ∀ x, m ≤ v₀ x := fun x ↦ csInf_le hbdd (mem_range_self x)
-  have hm1 : m < 1 := by
-    refine (hmle x₀).trans_lt ?_
-    rw [hvn hx₀D]
-    exact min_lt_of_left_lt hux
+  have hm1 : m < 1 := (hmle x₁).trans_lt hx₁
   have h1m : 0 < 1 - m := by linarith
   refine ⟨fun x ↦ (1 - m)⁻¹ * (v₀ x + -m),
     (hsv.add_const isOpen_univ (-m)).const_mul (inv_nonneg.2 h1m.le), fun x ↦ ?_, fun x ↦ ?_,
@@ -430,13 +384,9 @@ theorem avoidableInSpace_of_wienerSeries (hd : 3 ≤ d) (hA : IsClosed A)
     have : v x = (p₀ x + ∑ q ∈ F, p q x) + ∑' q : {q // q ∉ F}, p q x := by
       simp only [v]; rw [h1, add_assoc]
     linarith
-  have hxA : x ∉ A := fun h ↦ (hvA x h).not_gt hvx
-  have hsup : IsSupersolution univ A v := by
-    refine ⟨⟨hv.continuousOn.mono (subset_univ _), fun y _ ↦ hv.setAverage_le y (mem_univ _)⟩,
-      fun y _ ↦ hv0 y, fun ξ hξ δ hδ ↦ ?_⟩
-    have hc : ContinuousAt v ξ := hv.continuousOn.continuousAt univ_mem
-    exact nhdsWithin_le_nhds (hc.eventually (eventually_ge_nhds (by linarith [hvA ξ hξ])))
-  exact ⟨x, hxA, (harmonicMeasure_le hsup ⟨mem_univ _, hxA⟩).trans_lt hvx⟩
+  obtain ⟨hxA, hlt⟩ := hv.harmonicMeasure_lt_one isOpen_univ (subset_univ A) (fun y _ ↦ hv0 y) hvA
+    (mem_univ x) hvx
+  exact ⟨x, hxA, hlt⟩
 
 /-- **Claim 1.** The quotient kernels with two poles in the ball of radius `1 / 2` are comparable
 away from the poles. -/
@@ -506,32 +456,6 @@ private theorem exists_quotientKernel_le_mul (hd : 3 ≤ d) {H : ℝ} (hH : 0 �
           simp only [B]; rw [div_pow, one_pow, one_div_one_div]; field_simp
       _ ≤ B * quotientKernel d x' y :=
           mul_le_mul_of_nonneg_left (hlow x' y hx' h34.le hy) (by positivity)
-
-/-- A cut-off which is `0` near `c` and `1` at distance at least `η` from `c`. -/
-private def bump (c : Space d) (η : ℝ) (y : Space d) : ℝ := max 0 (min 1 (2 * dist y c / η - 1))
-
-private theorem continuous_bump (c : Space d) (η : ℝ) : Continuous (bump c η) := by
-  unfold bump; fun_prop
-
-private theorem bump_nonneg (c : Space d) (η : ℝ) (y : Space d) : 0 ≤ bump c η y :=
-  le_max_left _ _
-
-private theorem bump_le_one (c : Space d) (η : ℝ) (y : Space d) : bump c η y ≤ 1 :=
-  max_le zero_le_one (min_le_left _ _)
-
-private theorem bump_eventually_eq_zero (c : Space d) {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ y in 𝓝 c, bump c η y = 0 := by
-  filter_upwards [ball_mem_nhds c (half_pos hη)] with y hy
-  rw [mem_ball] at hy
-  refine max_eq_left (min_le_of_right_le ?_)
-  rw [sub_nonpos, div_le_one hη]
-  linarith
-
-private theorem bump_eq_one {c y : Space d} {η : ℝ} (hη : 0 < η) (h : η ≤ dist y c) :
-    bump c η y = 1 := by
-  have : 1 ≤ 2 * dist y c / η - 1 := by
-    rw [le_sub_iff_add_le, le_div_iff₀ hη]; linarith
-  rw [bump, min_eq_left this, max_eq_right zero_le_one]
 
 /-- A multiple of the quotient kernel by a nonnegative function which vanishes at the pole is
 nonnegative. -/

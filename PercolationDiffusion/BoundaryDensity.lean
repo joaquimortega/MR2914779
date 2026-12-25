@@ -448,18 +448,11 @@ theorem IsLimitMeasure.measure_density_lt_one_ne_zero (hd : 3 ≤ d) (hΛ : IsLi
   have hx1 : ‖x‖ < 1 := mem_ball_zero_iff.1 hx
   set δ : ℝ := 1 - ‖x‖ with hδ
   have hδ0 : 0 < δ := by linarith
-  set ψ : Space d → ℝ := fun y ↦ max 0 (min 1 (2 * dist x y / δ - 1)) with hψ
-  have hψc : Continuous ψ := by fun_prop
-  have hψ0 : ∀ y, 0 ≤ ψ y := fun y ↦ le_max_left _ _
-  have hψ1 : ∀ y, ψ y ≤ 1 := fun y ↦ max_le zero_le_one (min_le_left _ _)
-  have hψn : ∀ y, dist x y < δ / 2 → ψ y = 0 := by
-    intro y hy
-    refine max_eq_left ((min_le_right _ _).trans ?_)
-    rw [sub_nonpos, div_le_one hδ0]
-    linarith
-  have hψx : ∀ᶠ y in 𝓝 x, ψ y = 0 := by
-    filter_upwards [ball_mem_nhds x (half_pos hδ0)] with y hy
-    exact hψn y (by rwa [dist_comm])
+  set ψ : Space d → ℝ := bump x δ
+  have hψc : Continuous ψ := continuous_bump x δ
+  have hψ0 : ∀ y, 0 ≤ ψ y := bump_nonneg x δ
+  have hψ1 : ∀ y, ψ y ≤ 1 := bump_le_one x δ
+  have hψx : ∀ᶠ y in 𝓝 x, ψ y = 0 := bump_eventually_eq_zero x hδ0
   have hint := hΛ.integral_le x hx ψ hψc hψ0 hψ1 hψx
   set g : Space d → ℝ := fun y ↦ ψ y * quotientKernel d x y with hg
   have hg0 : ∀ y, 0 ≤ g y := mul_quotientKernel_nonneg hd hψ0 hx1 hψx
@@ -470,14 +463,10 @@ theorem IsLimitMeasure.measure_density_lt_one_ne_zero (hd : 3 ≤ d) (hΛ : IsLi
     rw [← integral_poisson_surfaceMeasure hd hx1]
     refine integral_congr_ae ?_
     filter_upwards [ae_norm_eq_one_surfaceMeasure] with y hy
-    have h2 : δ ≤ dist x y := by
-      rw [hδ, dist_comm, dist_eq_norm, ← hy]
+    have h2 : δ ≤ dist y x := by
+      rw [hδ, dist_eq_norm, ← hy]
       exact norm_sub_norm_le y x
-    have h3 : ψ y = 1 := by
-      have h4 : 1 ≤ 2 * dist x y / δ - 1 := by
-        rw [le_sub_iff_add_le, le_div_iff₀ hδ0]
-        linarith
-      simp only [hψ, min_eq_left h4, max_eq_right zero_le_one]
+    have h3 : ψ y = 1 := bump_eq_one hδ0 h2
     simp only [hg, h3, one_mul, quotientKernel, hy, lt_irrefl, ite_false]
   have := integral_mono_measure hle (ae_of_all _ hg0) hgi
   linarith
