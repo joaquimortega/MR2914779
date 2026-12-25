@@ -30,6 +30,14 @@ Use `R⁻¹ • cube a s = cube (R⁻¹ • a) (R⁻¹ s)` for `R > 0`.
 * **`percolation_in_space`**: by `avoidableInSpace_iff`, a.s. `Avoidable ⟺ W(A_𝒫,∞) < ∞`. `tsum_mul_capacity_zero_one` with `w_q = s_q^(2-d)` (`w_qcap Q_q ≤ d^((d-2)/2)`; the index set is countable infinite: transport to `ℕ` by a bijection): probability `0` or `1`, and `1` iff `𝔼W < ∞` iff the integral (23) is finite.
 * **`percolation_in_space_radial`**: polar coordinates: `∫_{|x|≥1}(φ₀(|x|)/|x|)^mc dx = cdσ_d∫_1^∞φ₀(r)^mr^(2-d)r^(d-1)dr = cdσ_d∫_1^∞rφ₀^m dr`.
 
+## Implementation notes
+
+* SIMPLIFICATION (Part A, Claim 2). The cut-off of the cube `R⁻¹Q` is `y ↦ cubeCutoff (spaceCorner q) (3^j) (R • y)`, the cut-off of `Q` composed with the dilation; the identity `R⁻¹ • cube a s = cube (R⁻¹ • a) (R⁻¹s)` is not needed.
+* SIMPLIFICATION (Claim 2). There is no limit `η → 0`: the limit measure has no atom at the pole `z'`, so outer regularity gives an open set around `z'` of small measure. The step is stated on its own (`integral_le_mul_of_le_quotientKernel`): if `0 ≤ g` is continuous on the closed ball and `g ≤ CK(z,·)` away from `z`, then `∫g dΛ ≤ Cu(z)`. Hence the bound in Claim 2 is `Cv(x') ≤ 1/4` without the second term `1/4`.
+* SIMPLIFICATION (last sum of Part A). The cut-offs are added, not the measures of the fat cubes: at each point only a bounded number of them do not vanish.
+* (Part A, first half.) One lemma, `exists_space_cube_potential`, gives density and potential for the cubes `Q_q` and for the central cube (`s = 1`, `δ = 1`).
+* SIMPLIFICATION (23). The cubes with `j = 0` are not treated separately: every `Q_q` contains a cube of half the side outside the unit ball (one coordinate of the index is not `1`).
+* In the radial case `φ₀` need not be measurable on the whole line; it is replaced by `t ↦ φ₀‖t • e‖`, which agrees with it on `[0, ∞)`.
 ## Implementation notes (`SpaceCubes.lean`)
 * The central cube `centralCube d` is closed. So `centralCube_union_iUnion` says that it and the cubes `Q_q` cover `ℝᵈ`, and
   `lintegral_compl_centralCube` integrates over the complement of the closed cube (the boundary is a null set).

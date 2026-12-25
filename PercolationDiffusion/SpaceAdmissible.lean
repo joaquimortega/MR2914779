@@ -5,14 +5,19 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import PercolationDiffusion.CubeEstimate
+public import PercolationDiffusion.RandomCapacity
 public import PercolationDiffusion.SpaceCubes
 
 /-!
 # Consequences of the assumptions of Section 5
 
-The versions in space of the lemmas of `Admissible.lean`. Blueprint: `blueprint/M11_Space.md`,
-Part B.
+The assumptions `AdmissibleInSpace φ ν` on the radius and the density of the obstacles give, on the
+cubes of Section 5: comparability of `φ` and `ν` along Harnack chains and between a cube and the
+centres of the obstacles that meet it, the bound `s² φ^(d-2) ν ≤ M` on a cube of side `s`, bounded
+overlap of the sets `Q̂`, closedness of the archipelago, and measurability of the capacities.
+
+These are the versions in space of the lemmas of `Admissible.lean`. Reference: Section 5 of the
+paper; blueprint `blueprint/M11_Space.md`, Part B.
 -/
 
 @[expose] public noncomputable section
@@ -85,25 +90,22 @@ theorem AdmissibleInSpace.exists_comparable (h : AdmissibleInSpace φ ν) (R : �
   rw [hzn] at this
   exact ⟨this.1.1, this.1.2, this.2.1, this.2.2⟩
 
-/-- The geometry of an obstacle with centre `p` that meets a cube at `y`: `z` is on the segment. -/
+/-- Let an obstacle with centre `p` and radius at most `c ‖p‖ + b`, `c < 1`, contain `y`, and let
+`z` be no farther from `p` than `y` is. Then `|p - y|` and `1 + ‖y‖` are at most multiples of
+`1 + ‖p‖`, and `1 + ‖z‖` is at least a multiple of it. -/
 theorem norm_bounds_of_radius_le {c b : ℝ} (hc0 : 0 ≤ c) (hc : c < 1) (hb : 0 ≤ b) {p y z : Space d}
     (hz : dist p z ≤ dist p y) (hy : dist p y ≤ c * ‖p‖ + b) :
     dist p y ≤ (c + b) * (1 + ‖p‖) ∧ (1 - c) / (1 + b) * (1 + ‖p‖) ≤ 1 + ‖z‖ ∧
       1 + ‖y‖ ≤ (2 + b) * (1 + ‖p‖) := by
   have h1 : ‖p‖ ≤ ‖z‖ + dist p z := by
-    rw [dist_eq_norm]; simpa using norm_add_le z (p - z)
+    rw [dist_eq_norm]; exact norm_le_norm_add_norm_sub' p z
   have h2 : ‖y‖ ≤ ‖p‖ + dist p y := by
-    rw [dist_comm, dist_eq_norm]; simpa using norm_add_le p (y - p)
+    rw [dist_eq_norm']; exact norm_le_norm_add_norm_sub' y p
   have hp := norm_nonneg p
   have hzn := norm_nonneg z
   refine ⟨by nlinarith, ?_, by nlinarith⟩
   rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
   nlinarith
-
-private theorem convex_cube' (a : Space d) (ℓ : ℝ) : Convex ℝ (cube a ℓ) := by
-  intro x hx y hy s t hs ht hst i
-  have h1 := convex_Icc (a i) (a i + ℓ) (hx i) (hy i) hs ht hst
-  simpa using h1
 
 namespace AdmissibleInSpace
 
@@ -159,7 +161,7 @@ theorem exists_comparable_hatSet (h : AdmissibleInSpace φ ν) :
     linarith [dist_nonneg (x := z) (y := y)]
   have hyx : dist y x ≤ √d * s := dist_le_of_mem_cube hy hx
   obtain ⟨b1, b2, b3, b4⟩ := H₂ y x (by nlinarith [norm_nonneg y]) fun z hz ↦ by
-    have hz' : z ∈ cube (spaceCorner q) s := (convex_cube' _ _).segment_subset hy hx hz
+    have hz' : z ∈ cube (spaceCorner q) s := (convex_cube _ _).segment_subset hy hx hz
     have hzn := norm_bounds_of_mem_spaceCube hz'
     rw [← hs] at hzn
     rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
@@ -168,29 +170,22 @@ theorem exists_comparable_hatSet (h : AdmissibleInSpace φ ν) :
     calc 1 + ‖y‖ ≤ s * (1 + 3 / 2 * √d) := h1
       _ ≤ 2 * (1 + ‖z‖) * (1 + 3 / 2 * √d) := mul_le_mul_of_nonneg_right h2 (by positivity)
       _ = (1 + ‖z‖) * (2 * (1 + 3 / 2 * √d)) := by ring
-  have hC : C₁ * C₂ ≤ max (C₁ * C₂) D := le_max_left _ _
+  have chain : ∀ f : Space d → ℝ, (∀ z, 0 ≤ f z) → ∀ u v w (A B : ℝ), 0 ≤ A →
+      A * B = C₁ * C₂ → f u ≤ A * f v → f v ≤ B * f w → f u ≤ max (C₁ * C₂) D * f w := by
+    intro f hf u v w A B hA hAB h1 h2
+    calc f u ≤ A * f v := h1
+      _ ≤ A * (B * f w) := mul_le_mul_of_nonneg_left h2 hA
+      _ = C₁ * C₂ * f w := by rw [← mul_assoc, hAB]
+      _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_left _ _) (hf w)
   have hφ := fun z ↦ (h.radius_pos z).le
   have hν := h.intensity_nonneg
-  have chain : ∀ f : Space d → ℝ, (∀ z, 0 ≤ f z) → ∀ u v w, f u ≤ C₁ * f v → f v ≤ C₂ * f w →
-      f u ≤ max (C₁ * C₂) D * f w := by
-    intro f hf u v w h1 h2
-    calc f u ≤ C₁ * f v := h1
-      _ ≤ C₁ * (C₂ * f w) := mul_le_mul_of_nonneg_left h2 hC₁.le
-      _ = C₁ * C₂ * f w := (mul_assoc _ _ _).symm
-      _ ≤ _ := mul_le_mul_of_nonneg_right hC (hf w)
-  have chain' : ∀ f : Space d → ℝ, (∀ z, 0 ≤ f z) → ∀ u v w, f u ≤ C₂ * f v → f v ≤ C₁ * f w →
-      f u ≤ max (C₁ * C₂) D * f w := by
-    intro f hf u v w h1 h2
-    calc f u ≤ C₂ * f v := h1
-      _ ≤ C₂ * (C₁ * f w) := mul_le_mul_of_nonneg_left h2 hC₂.le
-      _ = C₁ * C₂ * f w := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hC (hf w)
-  refine ⟨chain φ hφ p y x a2 b2, chain' φ hφ x y p b1 a1, chain ν hν p y x a4 b4,
-    chain' ν hν x y p b3 a3, ?_⟩
+  have h21 : C₂ * C₁ = C₁ * C₂ := mul_comm _ _
+  refine ⟨chain φ hφ p y x _ _ hC₁.le rfl a2 b2, chain φ hφ x y p _ _ hC₂.le h21 b1 a1,
+    chain ν hν p y x _ _ hC₁.le rfl a4 b4, chain ν hν x y p _ _ hC₂.le h21 b3 a3, ?_⟩
   have hp' : ‖p‖ ≤ (3 / 2 * √d + b) * s / (1 - c) := by
     rw [le_div_iff₀ h1c]
     have : ‖p‖ ≤ ‖y‖ + dist p y := by
-      rw [dist_eq_norm]; simpa using norm_add_le y (p - y)
+      rw [dist_eq_norm]; exact norm_le_norm_add_norm_sub' p y
     nlinarith [hyn.2]
   have h1p : 1 + ‖p‖ ≤ (1 + (3 / 2 * √d + b) / (1 - c)) * s := by
     rw [add_mul, one_mul, div_mul_eq_mul_div]; exact add_le_add hs1 hp'
@@ -200,6 +195,23 @@ theorem exists_comparable_hatSet (h : AdmissibleInSpace φ ν) :
           (mul_le_mul_of_nonneg_left h1p (add_nonneg hc0 hb))) hyx
     _ = D * s := by ring
     _ ≤ max (C₁ * C₂) D * s := mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
+
+/-- `exists_comparable_hatSet` with a constant which is at least `1`. -/
+theorem exists_one_le_comparable_hatSet (h : AdmissibleInSpace φ ν) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ q : ℕ × {m : Fin d → Fin 3 // m ≠ 1},
+      ∀ x ∈ cube (spaceCorner q) (3 ^ q.1),
+      ∀ p ∈ hatSet univ φ (cube (spaceCorner q) (3 ^ q.1)) ∪ cube (spaceCorner q) (3 ^ q.1),
+        φ p ≤ C * φ x ∧ φ x ≤ C * φ p ∧ ν p ≤ C * ν x ∧ ν x ≤ C * ν p ∧
+          dist p x ≤ C * 3 ^ q.1 := by
+  obtain ⟨C, -, hC⟩ := h.exists_comparable_hatSet
+  refine ⟨max C 1, le_max_right _ _, fun q x hx p hp ↦ ?_⟩
+  obtain ⟨a1, a2, a3, a4, a5⟩ := hC q x hx p hp
+  have hle : C ≤ max C 1 := le_max_left _ _
+  exact ⟨a1.trans (mul_le_mul_of_nonneg_right hle (h.radius_pos x).le),
+    a2.trans (mul_le_mul_of_nonneg_right hle (h.radius_pos p).le),
+    a3.trans (mul_le_mul_of_nonneg_right hle (h.intensity_nonneg x)),
+    a4.trans (mul_le_mul_of_nonneg_right hle (h.intensity_nonneg p)),
+    a5.trans (mul_le_mul_of_nonneg_right hle (by positivity))⟩
 
 /-- The bound for `|x|² φ^(d-2) ν` at all points, in terms of the sides of the cubes. -/
 theorem exists_mul_le (h : AdmissibleInSpace φ ν) :
@@ -264,7 +276,7 @@ theorem exists_hatSet_subset (h : AdmissibleInSpace φ ν) {Q : Set (Space d)}
   rintro p ⟨-, y, hy1, hy2⟩
   rw [mem_closedBall, dist_comm] at hy1
   have h1 : ‖p‖ ≤ ‖y‖ + dist p y := by
-    rw [dist_eq_norm]; simpa using norm_add_le y (p - y)
+    rw [dist_eq_norm]; exact norm_le_norm_add_norm_sub' p y
   have h2 := mem_closedBall_zero_iff.1 (hQr hy2)
   rw [mem_closedBall_zero_iff, le_div_iff₀ (by linarith)]
   nlinarith [hy1.trans (hr p)]
