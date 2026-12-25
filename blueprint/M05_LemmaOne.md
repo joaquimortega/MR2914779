@@ -1,63 +1,71 @@
-# M05 — Lemma 1 (avoidability and the Wiener-type series)  [DRAFT 1, before review]
+# M05 — Lemma 1: avoidable sets and the Wiener-type series
+Files `LemmaOneIf.lean`, `LimitMeasure.lean`, `LemmaOne.lean`. In the paper (p. 1992) Lemma 1 is quoted from Gardiner–Ghergu [8] and Aikawa [1]. Here is a direct proof. It does not use minimal thinness: Aikawa's pointwise criterion is neither used nor proved.
 
-Paper: Lemma 1, p. 1992, quoted from Gardiner-Ghergu [8, p. 323] and Aikawa [1]. The paper gives no proof. Here: a direct, elementary proof that A is avoidable iff sigma{tau : W(A,tau) < oo} > 0.
-It does not pass through minimal thinness (NOTEBOOK: the pointwise criterion of Aikawa is not used, nor proved).
+Setting: `A ⊆ 𝔹`, `𝔹 \ A` open. Whitney cubes `Qₖ`, side `ℓₖ`, `√dℓₖ ≤ 1-|x| ≤ 5√dℓₖ` on `Qₖ`; `ρₖ(τ) = dist(τ,Qₖ) ≥ √dℓₖ`; `|x-τ| ≤ 2ρₖ(τ)` on `Qₖ`. `Q*ₖ = fatCube` (distance `≤ ℓₖ/4`). `A ∩ Qₖ = Qₖ \ (𝔹 \ A)` is compact.
+`G` Green kernel, `K = quotientKernel`, `P` Poisson kernel with respect to `σ`, `∫P(x,·)dσ = 1`.
 
-Setting: d >= 3, B the open unit ball, S the sphere with surface measure sigma, A subset of B closed in B. Whitney cubes Q_k, side l_k, diam Q_k <= dist(Q_k,S) <= 4 diam Q_k, disjoint, union B, countable.
-W(A,tau) = sum_k l_k^2 rho_k(tau)^{-d} cap(A cap Q_k), rho_k(tau) = dist(tau,Q_k) >= c l_k. cap = inf formula (M02), kernel |x|^{2-d}.
-G = Green kernel of B (Tau Ceti `ballGreenKernel`), P = Poisson kernel w.r.t. sigma (`ballPoissonKernel`, integral 1). N0 = `newtonianKernel` = c_d |x|^{2-d}.
-Avoidable: exists x in B \ A with harmonicMeasure B A x < 1 (definitions of MR2297888).
+## Part 1 (`LemmaOneIf.lean`): finite series on a set of positive measure ⇒ avoidable
+**`half_le_one_sub_norm`.** `x ∈ Q`, `y ∈ Q*`: there is `z ∈ Q` (compact) with `|y-z| ≤ ℓ/4`; `1-|y| ≥ √dℓ - ℓ/4 ≥ ℓ/2`, `1-|y| ≤ 5√dℓ + ℓ/4 ≤ 7√dℓ`. (`x` only says that the cube is not empty; it may be dropped if it is unused.)
 
-## Step 0. Bridge
-A avoidable <=> exists v continuous superharmonic on B, 0 <= v <= 1, v = 1 on A, v(x0) < 1 for some x0 in B.
-(=>) an upper function u with u(x0) < 1; min(u,1) on B \ A, 1 on A. Continuity at points of A: the lower limits of u on A are >= 1. Super-mean value at points of A: value 1, function <= 1. (<=) restrict v.
-In the direction (<=) of the Lemma it is enough to build v continuous superharmonic, v >= 1 on A, v >= 0, v(x0) < 1 (x0 is then not in A).
+**`exists_density_of_capacity_lt`.** `cap E < t`: a measure `μ` with `U^μ ≥ 1` on `E`, `μ(ℝᵈ) < t`, and `ε` with `(1+ε)μ(ℝᵈ) < t`; replace `μ` by `(1+ε)μ`: `U^μ > 1` on `E` (`U^μ ≥ 1` may be `∞`), mass `< t`.
+*Localization.* `Q' = {dist(·,Q) ≤ s/8}`. `μ₁ = μ|_{Q'} + C₁ μ(ℝᵈ \ Q') · m`, `m` = normalized Lebesgue measure on `Q`. For `x ∈ Q`, `y ∉ Q'`: `|x-y| ≥ s/8`, so `|x-y|^(2-d) ≤ (s/8)^(2-d)`; and `U^m(x) ≥ (√d s)^(2-d)`. With `C₁ = (8√d)^(d-2)`, `U^{μ₁} ≥ U^μ > 1` on `E ⊆ Q`. Mass `≤ C₁ t` (`C₁ ≥ 1`).
+*Smoothing.* `{U^{μ₁} > 1}` is open (lsc) and contains the compact `E`, so it contains `{dist(·,E) ≤ η}` for some `0 < η ≤ s/8`. `β` a normed `ContDiffBump` with support in `B̄(0,η)`, `β` even; `g(y) = ∫β(y-z)dμ₁(z)`. `g ≥ 0`; smooth: convolution of the constant `1` with `β` for the measure `μ₁` (finite) — `HasCompactSupport.contDiff_convolution_right`, which has no invariance hypothesis on the measure (check), or
+`contDiff_of_differentiable_iteratedFDeriv`-free alternative: differentiate under the integral. `tsupport g ⊆ {dist(·,Q) ≤ s/8 + s/8}`; `∫g = μ₁(ℝᵈ)` (Tonelli). `U^{g}(x) = ∫β(z)U^{μ₁}(x-z)dz ≥ 1` for `x ∈ E` (Tonelli, translation; `U^{μ₁}(x-z) > 1` for `|z| ≤ η`). `C = C₁` (or `C₁+1`).
 
-## Step 1. Green estimates (d >= 3, x,y in B)
-(G1) 0 <= G(x,y) <= N0(x-y).   (G2) G(x,y) <= C (1-|x|)(1-|y|)/|x-y|^d.   (G3) G(0,y) = c_d(|y|^{2-d}-1) >= c(1-|y|).
-(G4) K(x,y) := G(x,y)/(1-|y|) for |y|<1, K(x,y) := P(x,y) for |y|=1 is continuous in y on closedBall minus {x}, >= 0, and lsc on the closed ball with value +oo at x. (-d/dn G = P.)
-Explicit formula: with a = |x-y|^2, b = |x|^2|y|^2 - 2<x,y> + 1, b - a = (1-|x|^2)(1-|y|^2), G = c_d (a^{(2-d)/2} - b^{(2-d)/2}); so K = c_d (1+|y|)(1-|x|^2) * D(a,b), D(a,b) = (a^{-p}-b^{-p})/(b-a), p=(d-2)/2, D continuous for a,b>0, D(a,a) = p a^{-p-1}.
-  D(a,b) <= p a^{-p-1} (mean value, a <= b) gives (G2) and (G4) at once.
+**`exists_poissonIntegral_le`.** `P(x,τ) = (1-|x|²)/(dσ_d|x-τ|^d) ≤ 2·5√dℓₖ/(dσ_d ρₖ(τ)^d)`, as `|x-τ| ≥ ρₖ(τ)`. Bochner integral of a bounded nonnegative function to `lintegral`.
 
-## Step 2 (<=). W finite on a set of positive measure implies avoidable
-T measurable, sigma(T) > 0, W <= M on T (exhaustion of {W < oo}; W is measurable in tau). h(x) = int_T P(x,.) dsigma, harmonic, 0 <= h <= 1, h(0) = sigma(T)/sigma(S).
-For each k with A cap Q_k nonempty, K_k = closure(A cap Q_k) (compact, in B; cap: see M02, closed cubes or outer regularity) take mu_k with U^{mu_k} > 1 on K_k and |mu_k| <= 2 cap(A cap Q_k) + eps_k.
- Localize: replace the part of mu_k outside Q_k* (dilated cube) by C (its mass) uniform(Q_k*); average over a small ball: density, continuous potential, support in Q_k**, mass <= C(cap_k+eps_k), and N0-potential >= 1 on A cap Q_k.
- On Q_k: G >= c N0 on Q_k x Q_k** if the dilation is small [CHECK: G(x,y) >= c|x-y|^{2-d} when |x-y| <= C(1-|x|), from the formula: b >= a + c(1-|x|)^2 ]. So p_k = C G mu_k is continuous on closedBall, 0 on S, superharmonic, >= 1 on A cap Q_k.
-H_k = sup_{Q_k} h <= C int_T l_k rho_k(tau)^{-d} dsigma. s = sum_k H_k p_k. s(0) <= C sum_k H_k l_k (cap_k + eps_k) <= C int_T W dsigma + small < oo (term of cubes near 0: finitely many, p_k(0) finite).
-s finite and continuous on B: Harnack for the tails (p_k harmonic outside Q_k**) => locally uniform convergence. v := 1 - h + s >= 1 on A, >= 0, superharmonic, continuous.
-Point x0: split s = s_1 + s_2, s_1 finite sum, s_2(0) < h(0)/2. On |x| = r mean of h = h(0), mean of s_2 <= s_2(0) < h(0)/2, s_1 < h(0)/4 uniformly for r near 1. So some x0 has s(x0) < h(x0), v(x0) < 1.
+**`integral_sphere_le`.** `r < 1`. Let `H` be the solution of the Dirichlet problem in `ball 0 r` with the continuous boundary values `v`: `H(rx) = ballPoissonIntegral (θ ↦ v(rθ)) x` (Tau Ceti `PoissonIntegral/Ball`: harmonic, continuous extension). `v - H` is superharmonic in `ball 0 r`, continuous on the closed ball, `0` on the sphere: `le_of_frontier` gives `v ≥ H`. At `0`: `H(0)` is the mean, `= σ(S)⁻¹∫v(rθ)dσ`.
 
-## Step 3 (=>), part 1. v is a limit of Green potentials of smooth densities   (replaces the Riesz decomposition, Weyl's lemma and Fatou)
-Claim R: v continuous superharmonic on B, 0 <= v <= 1. There are f_n in C_c^oo(B), f_n >= 0, with G f_n -> v locally uniformly on B.
-Proof. g(x) = |x|^{2-d} - 1 (>0 in B, harmonic off 0, 0 on S, < 0 outside). eps > 0, K large: w := min(v + eps, K g) in B \ {0}, w(0) = v(0)+eps, w := K g outside B. Near S, Kg < eps <= v+eps, so w = Kg there; near 0 and on |x| <= r (K large) w = v+eps.
- So w is continuous superharmonic on R^d (min of superharmonic functions; harmonic off a compact set of B). w_delta = w * radial mollifier: smooth, superharmonic, w_delta = Kg off a compact subset of B (mean value property).
- f := -Laplacian(w_delta) >= 0, in C_c^oo(B). G f and w_delta are continuous on the closed ball, 0 on S, same Laplacian (`laplacian_integral_ballGreenKernel_mul`, `continuousOn_integral_ballGreenKernel_mul`, `..._eq_zero_of_norm_eq_one`), so they are equal
- by the maximum principle. w_delta -> w uniformly on compacts; on |x| <= r w = v + eps. Diagonal: r_n -> 1, eps_n -> 0.  QED
- Needs: a smooth function with the super-mean value property has Laplacian <= 0.
+**`measurable_wienerSeries`.** `infDist` is continuous; countable sum.
 
-## Step 4 (=>), part 2. The limit measure
-lambda_n = (1-|y|) f_n dy on the closed ball; c lambda_n(B) <= G f_n(0) <= 2 by (G3): bounded masses; a subsequence converges weakly to a finite measure Lambda on closedBall 0 1 (Prokhorov / compactness).
-Lebesgue decomposition on S: Lambda|_S = theta sigma + Lambda_s.
-(4a) theta < 1 on a set of positive sigma measure. Otherwise v(x0) = lim int K(x0,y) dlambda_n >= int K(x0,y) dLambda (lsc, truncate K(x0,.) by constants) >= int_S P(x0,.) theta dsigma >= 1.
-(4b) For cubes: chi_k continuous cutoff, 1 on Q_k*, support in Q_k** (bounded overlap, |y| < 1 there, 1-|y| ~ l_k). far_k(x) := int K(x,y)(1-chi_k(y)) dLambda(y), x in Q_k. For x in A cap Q_k, uniformly on Q_k,
-   1 = v(x) = lim_n [ int G(x,y) chi_k f_n dy + int K(x,y)(1-chi_k) dlambda_n ]; the second converges to far_k(x) uniformly in x in Q_k (equicontinuity in x). If far_k <= 1-delta on Q_k then for large n int N0(x-y) chi_k f_n dy >= delta/2 on A cap Q_k,
-   so cap(A cap Q_k) <= (C/delta) int chi_k f_n dy <= (C/(delta l_k)) lambda_n(chi_k) and in the limit   l_k cap(A cap Q_k) <= (C/delta) Lambda(chi_k).   (*)
-(4c) For sigma-a.e. tau: |Lambda - theta(tau) sigma|(closedBall tau r) / r^{d-1} -> 0 (Besicovitch.ae_tendsto_rnDeriv for the part of Lambda in B, for Lambda_s, and Lebesgue points of theta).
-   Then for a fixed aperture a: limsup over k with rho_k(tau) <= a l_k, l_k -> 0, of sup_{Q_k} far_k <= theta(tau): |far_k(x) - theta(tau) int_S P(x,.)(1-chi_k) dsigma| <= C int l_k (|y-tau|+l_k)^{-d} d|Lambda - theta(tau)sigma|(y) -> 0.
-   Kernel lemma: m finite, m(B(tau,r))/r^{d-1} -> 0 => int l/(|y-tau|+l)^d dm -> 0 (dyadic shells or layer cake).
+**`avoidable_of_wienerSeries_lt_top`.** `{W < ∞} = ⋃ₙ{W ≤ n}`: there is `M` such that `T = {W ≤ M}` has `σ(T) > 0`. `h = ballPoissonIntegral 1_T`: harmonic in `𝔹`, `0 ≤ h ≤ 1`, `h(0) = σ(T)/σ(S) =: h₀ > 0`; `∫h(rθ)dσ = σ(S)h₀` for `r < 1` (mean value property).
+*(This needs harmonicity of the Poisson integral of a bounded measurable function; if Tau Ceti has it only for continuous data, differentiate under the integral, or use a continuous `f`, `0 ≤ f ≤ 1_{T'}`... the first is preferred: `P(·,τ)` is harmonic and the mean value property follows by Fubini, with continuity by dominated convergence; `SuperharmonicOn` needs only continuity and averages.)*
+For each `k` let `tₖ = cap(A∩Qₖ) + 2^(-k)` (finite), `gₖ` the density for `E = A∩Qₖ` and `tₖ`, support in `Q*ₖ ⊆ 𝔹`. For `x ∈ Qₖ`, `y ∈ Q*ₖ`: `|x-y| ≤ (√d+1)ℓₖ`, and `1-|x|, 1-|y| ≥ ℓₖ/2`: `exists_mul_newtonianKernel_le` with `κ = 2(√d+1)`: `G(x,y) ≥ c|x-y|^(2-d)`. So `pₖ = c⁻¹∫G(·,y)gₖ(y)dy` is `≥ 1` on `A∩Qₖ`; by `greenPotential_properties` it is
+continuous on the closed ball, `0` on the sphere, `≥ 0` and superharmonic.
+`Hₖ = sup_{Qₖ}h`: `Hₖ ≤ C∫_T ℓₖρₖ^(-d)dσ`, `Hₖ ≤ 1`. *Values at 0.* If `Q*ₖ` does not meet `B(0,1/2)`: `G(0,y) ≤ C(1-|y|) ≤ Cℓₖ` on it (`exists_quotientKernel_le` at `x = 0`), so `pₖ(0) ≤ Cℓₖtₖ`. The other cubes have `ℓₖ ≥ c(d)`: finitely many, set `F₀`. So
+`∑_{k∉F₀}Hₖpₖ(0) ≤ C∑Hₖℓₖcap(A∩Qₖ) + C∑2^(-k) ≤ C∫_T∑ₖℓₖ²ρₖ^(-d)cap(A∩Qₖ)dσ + 2C ≤ C(Mσ(S) + 2) < ∞`.
+*The sum `s = ∑Hₖpₖ` is continuous and superharmonic.* For `r < 1` all but finitely many `Q*ₖ` lie in `|y| ≥ (1+r)/2`, and there `G(x,y) ≤ C_r(1-|y|) ≤ C'_rG(0,y)` for `|x| ≤ r` (`exists_quotientKernel_le`; `exists_mul_one_sub_le_ballGreenKernel_zero`), so `pₖ(x) ≤ C'_r pₖ(0)`: the series converges uniformly on `|x| ≤ r`. Averages over small closed balls pass to the uniform limit.
+But the radius for which the super-mean value holds may depend on `k`: use that a continuous function with the local property has it for *every* ball with closure in `𝔹` (comparison principle, as in `integral_sphere_le`, or a lemma of `Superharmonic.lean`); prove this first as a separate lemma `SuperharmonicOn.setAverage_ball_le`.
+*Conclusion.* `v = 1 - h + s` is superharmonic on `𝔹`, `v ≥ 0` (`h ≤ 1`), and on `A∩Qₖ`: `s ≥ Hₖpₖ ≥ h`, so `v ≥ 1` on `A`. A point with `v < 1`: choose a finite `F` with `∑_{k∉F}Hₖpₖ(0) ≤ h₀/4`, `s = s₁ + s₂`. `s₁` is continuous on the closed ball and `0` on the sphere: `s₁ ≤ h₀/4` on `|x| = r` for `r` near `1`. `∫s₂(rθ)dσ ≤ σ(S)h₀/4` (`integral_sphere_le`; `s₂` is superharmonic).
+So `∫(s - h)(rθ)dσ ≤ σ(S)(h₀/4 + h₀/4 - h₀) < 0`: some `x`, `|x| = r`, has `s(x) < h(x)`, `v(x) < 1`. Apply `SuperharmonicOn.avoidable`.
 
-## Step 5 (=>), part 3. The set and the sum
-T(j,m) := {tau in S : for all k with l_k < 2^-m and rho_k(tau) <= a l_k : far_k <= 1 - 1/j on Q_k}: a countable intersection of (complements of closed sets) or S, measurable. {theta < 1} is in the union of the T(j,m) up to a null set by (4c), so some
-T(j,m) has positive measure; take T compact in it with sigma(T) > 0. Show int_T W dsigma < oo up to finitely many cubes:
- - cubes with dist(T,Q_k) <= a l_k (and l_k < 2^-m): (*) holds, int_T rho_k^{-d} dsigma <= C/l_k (rho_k >= c l_k), so the sum is <= C sum_k l_k cap_k <= (C/delta) sum_k Lambda(chi_k) <= C' Lambda(closedBall) < oo.
- - cubes with dist(T,Q_k) > a l_k: cap_k <= C l_k^{d-2}, int_T rho_k^{-d} dsigma <= C/dist(T,Q_k); sum <= C sum l_k^d/dist(T,Q_k) <= C int_{off} dy/dist(y,T). Polar coordinates y = (1-s) xi: for a large, s <= dist(xi,T) and dist(y,T) >= c dist(xi,T),
-   so <= C int_{S \ T} dsigma(xi) (1/dist(xi,T)) int_0^{dist(xi,T)} ds = C sigma(S).
- - finitely many cubes with l_k >= 2^-m: each term is bounded on S (rho_k > 0).
-So W < oo a.e. on T.  QED
+## Part 2 (`LimitMeasure.lean`)
+**`exists_isLimitMeasure`.** `λₙ = (1-|y|)fₙ(y)dy` on `𝔹`. By `exists_mul_one_sub_le_ballGreenKernel_zero` `cλₙ(ℝᵈ) ≤ ∫G(0,y)fₙ → v(0)`: masses bounded by some `M` (all `n`, after finitely many finite masses). The measures of mass `≤ M` on the compact space `closedBall 0 1` form a compact set in the weak topology (Mathlib `isCompact_setOfPred_finiteMeasure_le_of_compactSpace`); let `𝒰` be an ultrafilter finer than `atTop`: `λₙ → Λ` along `𝒰`. Push `Λ` to `ℝᵈ`.
+*(integral_le)* `ψ` as in the statement: `y ↦ ψ(y)K(x,y)` is continuous on the closed ball (it is `0` near `x`; `continuousOn_quotientKernel`). `∫ψK(x,·)dΛ = lim∫ψ(y)G(x,y)fₙ(y)dy ≤ lim∫G(x,y)fₙ(y)dy = v(x)` (`K(1-|y|) = G` in `𝔹`).
+*(capacity_le)* `(x,y) ↦ (1-χ(y))K(x,y)` is continuous on the compact set `Q × closedBall`: zero for `y` near `Q`, and `x ≠ y` otherwise. So `x ↦ (1-χ)K(x,·)` is a continuous map from `Q` to `C(closedBall)`, with compact image, and `∫(1-χ)K(x,·)dλₙ → ∫(1-χ)K(x,·)dΛ` uniformly on `Q` (bounded masses: finite `ε`-net). Let `0 < η < δ/3`. For `𝒰`-many `n`, for all `x ∈ E`:
+`1 ≤ v(x) ≤ Gfₙ(x) + η ≤ ∫Gχfₙ + 1 - δ + 2η` (`Q` lies in some `closedBall 0 r`, `r < 1`). So `∫N0(x-y)χfₙdy ≥ δ - 2η ≥ δ/2` for `η ≤ δ/4`: with `mul_capacity_le`, `cap E ≤ (2c_d/δ)∫χfₙ = (2c_d/δ)∫χ(y)/(1-|y|)dλₙ → (2c_d/δ)∫χ/(1-|y|)dΛ` (`χ/(1-|y|)` is continuous on the closed ball: its support is a compact subset of `𝔹`).
 
-## Remark (why a maximal function or differentiation is needed)
-sum_k l_k G nu_k(y) <= C(1-|y|) is false (logarithm): A = {|y| <= 1-eps} has int W ~ log(1/eps).
+**`measure_singleton`.** For `x' ∈ 𝔹`, `x' ≠ x`, near `x`; `ψ` a bump, `1` at `x`, `0` near `x'`: `K(x',x)Λ{x} ≤ v(x') ≤ 1`. `K(x',x) ≥ G(x',x) → ∞` as `x' → x` (`exists_mul_newtonianKernel_le`). So `Λ{x} = 0`.
 
-## Dependencies
-M01 (vendored superharmonic functions, bridge), M02 (capacity), M03 (Whitney cubes: rho_k, bounded overlap, comparison of sums with integrals), Tau Ceti GreenFunction/Ball, Representation/Ball, PoissonIntegral/Ball; Mathlib Besicovitch, Prokhorov.
+**`exists_surfaceMeasure_closedBall_bounds`.** Upper and lower bounds of caps. AnalysisToolkit `Sphere/Euclidean/Caps` (index: "The sphere 𝕊^d in Euclidean space") or MR2297888 may have them. Direct: the cone over the cap `S∩B̄(τ,r)` with radii in `(1-r, 1)`, `r ≤ 1`, lies in `B(τ,2r)`, and `volume(cone) = σ(cap)(1-(1-r)^d)/d ≥ σ(cap)r/d` : `σ(cap) ≤ d2^dσ_d r^(d-1)`. Lower: `B((1-r/4)τ, r/4) ⊆` cone over the cap with radii in `(1-r/2,1)`: for `z` in that ball `|z/|z| - τ| ≤ |z-τ| + (1-|z|) ≤ r/2+r/2`;
+so `σ_d(r/4)^d ≤ σ(cap)·(1-(1-r/2)^d)/d ≤ σ(cap) r/2`. For `1 ≤ r ≤ 2` compare with `r = 1` and with `σ(S)`.
+
+**`tendsto_lintegral_kernel`.** `ε > 0`; `r₀` with `m(B̄(τ,r)) ≤ εr^(d-1)` for `r ≤ r₀` (`m.real`, `m` finite). Split `ℝᵈ`: `|y-τ| > r₀`: integrand `≤ s r₀^(-d)`, total `≤ s r₀^(-d)m(ℝᵈ) → 0`. `B̄(τ,s)`: integrand `≤ s^(1-d)`, total `≤ ε`. Shells `2^js < |y-τ| ≤ 2^(j+1)s ≤ 2r₀`... with the last shells cut at `r₀`: integrand `≤ s(2^js)^(-d)`, mass `≤ ε(2^(j+1)s)^(d-1)`: total `≤ ε2^(d-1)2^(-j)`; the sum over `j` is `≤ 2^dε`.
+
+**`exists_density`.** Let `σ' = surfaceMeasure`, `Λ = θ'σ' + Λ_s` the Lebesgue decomposition (`Measure.haveLebesgueDecomposition_add`), `θ' < ∞` a.e.; `θ(τ) = (θ'(τ)).toNNReal`. Then `∫_Tθdσ ≤ Λ(T)`. *Differentiation.* `Besicovitch.ae_tendsto_rnDeriv` for a measure `m` with respect to `σ'`: for `σ'`-a.e. `τ`, `m(B̄(τ,r))/σ'(B̄(τ,r)) → dm/dσ'(τ)`. Apply it (i) to `Λ_s`: limit `0`;
+(ii) for every rational `q ≥ 0` to `m_q = |θ'-q|σ'` (locally finite: `θ' ∈ L¹(σ')`): limit `|θ'(τ)-q|`. For `τ` outside the null set and `q` with `|θ'(τ)-q| < ε`: `limsup |θ'-θ'(τ)|σ'(B̄(τ,r))/σ'(B̄) ≤ 2ε`; so the measure `m_τ = Λ_s + |θ'-θ(τ)|σ'` has `m_τ(B̄(τ,r))/r^(d-1) → 0` (upper bound of `σ'(B̄)`).
+(Mathlib may have the Lebesgue points for Vitali families: `VitaliFamily.ae_tendsto_average_norm_sub`, with `Besicovitch.vitaliFamily`.)
+*The bound.* `x ∈ 𝔹`, `s = 1-|x| < η`, `|x-τ| ≤ αs`, `ψ` as in the statement. For `y` with `ψ(y) ≠ 0`, `|x-y| ≥ βs`, and `|y-τ| + s ≤ |x-y| + (α+1)s ≤ (1 + (α+1)/β)|x-y|`, so `ψ(y)K(x,y) ≤ C s|x-y|^(-d) ≤ C's/(|y-τ|+s)^d` with `C' = C'(d,α,β)` (α may be taken `≥ 0`: otherwise there is no `x`). Then
+`∫ψKdΛ ≤ ∫ψK dΛ_s + ∫ψK|θ'-θ(τ)|dσ' + θ(τ)∫_SP(x,·)dσ ≤ C'∫s/(|y-τ|+s)^d dm_τ + θ(τ)`, and the first term tends to `0` as `s → 0`. All integrands are bounded (`≤ C'`-bound above), so they are integrable.
+
+**`measure_density_lt_one_ne_zero`.** Otherwise `θ ≥ 1` a.e. With `v(x) < 1`: `ψ` a continuous function, `0` near `x`, `1` on the sphere: `v(x) ≥ ∫ψK(x,·)dΛ ≥ ∫_SP(x,τ)θ(τ)dσ ≥ ∫P = 1` (from `∫_Tθ ≤ Λ(T)` for all `T`, `θσ' ≤ Λ` as measures; `K ≥ 0`). Contradiction.
+
+## Part 3 (`LemmaOne.lean`)
+**Cut-off.** `χ = cubeCutoff`: continuous, `0 ≤ χ ≤ 1`, `1` where `dist ≤ ℓ/8` (a neighbourhood of `Q`), `tsupport ⊆ {dist ≤ ℓ/4} ⊆ 𝔹`; `1-χ(y) ≠ 0 ⇒ dist(y,Q) > ℓ/8`.
+
+**`exists_lintegral_infDist_pow_le`.** Write `ρ = ρₖ`. Claim: `σ{τ : ρ(τ) ≤ t} ≤ Ct^(d-1)` for all `t > 0`: if `τ, τ'` are in the set then `|τ-τ'| ≤ 2t + √dℓₖ ≤ 3t` (`√dℓₖ ≤ ρ ≤ t`), so the set is in `B̄(τ',3t)`; use `exists_surfaceMeasure_closedBall_bounds` for `3t ≤ 2` and `σ(S) ≤ C ≤ C'(3t)^(d-1)` for `3t > 2`. Dyadic decomposition: on `2^js ≤ ρ < 2^(j+1)s`: `≤ (2^js)^(-d)C(2^(j+1)s)^(d-1) = C2^(d-1)2^(-j)/s`. Sum over `j ≥ 0`.
+
+**`tsum_far_cubes_lt_top`.** Let `D(y) = dist(y,T)`, `Off = ⋃` of the far cubes. For `y ∈ Qₖ` far: `1-|y| ≤ 5√dℓₖ ≤ ¼dist(T,Qₖ) ≤ D(y)/4`; also `D(y) ≤ D(aₖ) + √dℓₖ ≤ 2D(aₖ)` (`D(aₖ) ≥ 20√dℓₖ`). So `ℓₖ^d/D(aₖ) = ∫_{Qₖ}dy/D(aₖ) ≤ 2∫_{Qₖ}dy/D(y)`, and the sum is `≤ 2∫_{Off}dy/D(y)`. In polar coordinates `y = tξ`, `s = 1-t`: `D(ξ) ≥ D(y) - s ≥ 3s` and `D(y) ≥ D(ξ) - s ≥ ⅔D(ξ)`. So
+`∫_{Off}dy/D ≤ ∫_{S, D(ξ)>0}∫_0^{D(ξ)/3}(3/2)D(ξ)^(-1)ds dσ(ξ) ≤ σ(S)/2 < ∞` (`t^(d-1) ≤ 1`; `D(ξ) = 0` gives an empty range `s ≤ 0`, a null set). Polar coordinates: `MeasureTheory.Measure.measurePreserving_homeomorphUnitSphereProd`, `lintegral` version.
+
+**`Avoidable.wienerSeries_lt_top`.** `v` from `Avoidable.exists_superharmonicOn`; `fₙ` from `exists_tendsto_greenPotential`; `Λ`; `θ`. `θ < 1` on a set of positive measure. `far_k = sup_{Qₖ}∫(1-χₖ)K(x,·)dΛ`. For `j, m ∈ ℕ` let `T(j,m)` be the set of the `τ` such that for all `k` with `ℓₖ < 1/(m+1)` and `ρₖ(τ) ≤ 20√dℓₖ`: `∫(1-χₖ)K(x,·)dΛ ≤ 1 - 1/(j+1)` for all `x ∈ Qₖ`.
+It is measurable (countable intersection over `k` of the whole sphere or of the open set `{ρₖ > 20√dℓₖ}`).
+*A.e. point of `{θ < 1}` is in some `T(j,m)`*: apply `exists_density` at `τ` with `ε = (1-θ(τ))/2`, `β = 1/(40√d)`, `α = 20`+`1`: for `x ∈ Qₖ`, `ρₖ(τ) ≤ 20√dℓₖ`: `|x-τ| ≤ ρₖ + √dℓₖ ≤ 21√dℓₖ ≤ 21(1-|x|)`; if `1-χₖ(y) ≠ 0` then `|x-y| > ℓₖ/8 ≥ (1-|x|)/(40√d)`; `1-|x| ≤ 5√dℓₖ < η` if `m` is large. The bound is `θ + ε = 1 - ε ≤ 1 - 1/(j+1)`.
+So some `T(j,m)` has `σ > 0`; let `T ⊆ T(j,m)` be compact with `σ(T) > 0` (inner regularity on the sphere). `δ = 1/(j+1)`. Show `∫_TW dσ < ∞` after removing finitely many cubes:
+ 1. `F = {k : ℓₖ ≥ 1/(m+1)}` is finite, and every term is bounded on the sphere (`ρₖ ≥ √dℓₖ`, capacity finite).
+ 2. *Near cubes*: `k ∉ F` and `ρₖ(τ) < 20√dℓₖ` for some `τ ∈ T`. `capacity_le` with `Q = Qₖ`, `E = A∩Qₖ`, `χₖ`, `δ`: `cap(A∩Qₖ) ≤ (C/δ)∫χₖ/(1-|y|)dΛ ≤ (C/(δℓₖ))Λ(Q*ₖ)`. With `exists_lintegral_infDist_pow_le`, `s = √dℓₖ`: `∫_Tℓₖ²ρₖ^(-d)cap ≤ Cℓₖ cap(A∩Qₖ) ≤ (C/δ)Λ(Q*ₖ)`. The sets `Q*ₖ` have bounded overlap (`exists_encard_neighbours_le`: for `z ∈ Q*ⱼ∩Q*ₖ` there are `x ∈ Qⱼ`, `y ∈ Qₖ` with `|x-y| ≤ (ℓⱼ+ℓₖ)/4` and `1-|x|`, `1-|y|` comparable, both comparable with `1-|z|`),
+    so `∑Λ(Q*ₖ) ≤ NΛ(ℝᵈ) < ∞`.
+ 3. *Far cubes*: the others. `cap(A∩Qₖ) ≤ cap(Qₖ) ≤ (√dℓₖ)^(d-2)`; `dist(T,Qₖ) =: s ≥ 20√dℓₖ`; `∫_Tρₖ^(-d) ≤ C/s`, and `dist(aₖ,T) ≤ 2s`... (`≤ s + √dℓₖ`). So the term is `≤ Cℓₖ^d/dist(aₖ,T)`, summable by `tsum_far_cubes_lt_top`.
+Hence `W < ∞` a.e. on `T`, which has positive measure.
+
+*Remark.* `∑ₖℓₖGνₖ(y) ≤ C(1-|y|)` is false (logarithm: `A = {|y| ≤ 1-ε}` has `∫W ~ log(1/ε)`), so some differentiation theorem or maximal function is needed.

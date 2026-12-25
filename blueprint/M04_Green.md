@@ -1,0 +1,28 @@
+# M04 — The Green kernel, and superharmonic functions as limits of Green potentials
+Files `Green.lean`, `GreenApprox.lean`. Source: Tau Ceti `Analysis/PDE/GreenFunction/Ball`, `GreenFunction/Representation/Ball`, `FundamentalSolution/Euclidean`. Sketch: M05, Steps 1 and 3.
+
+## Green.lean
+**Formula.** `G(x,y) = c_d (a^(-p) - b^(-p))` for `x ≠ y`, with `a = |x-y|²`, `b = |x|²|y|² - 2⟨x,y⟩ + 1`, `p = (d-2)/2`; `b - a = (1-|x|²)(1-|y|²)`. (Tau Ceti has the reflected distance; look for the lemma that expresses `ballGreenCorrector` by it. Check also `y = 0`, where the formula has to hold by continuity or by definition.)
+* `newtonConst_pos`: `inv_mul_measureReal_ball_pos`. `newtonianKernel_eq`: `rpow` with exponent `2-d` against `Nat` power; at `x = 0` both sides are `0` (`0^(2-d) = 0` for `2-d ≠ 0`; `(0^(d-2))⁻¹ = 0`).
+* `quotientKernel_nonneg`: `0 < a ≤ b`. For `|y| = 1`: `ballPoissonKernel ≥ 0`.
+* **Quotient.** For `|x|, |y| < 1`, `x ≠ y`: `G/(1-|y|) = c_d (1+|y|)(1-|x|²) D(a,b)`, `D(a,b) = (a^(-p) - b^(-p))/(b-a)`. For `a, b > 0` put `D(a,b) = p ∫₀¹ (a + t(b-a))^(-p-1) dt`: continuous on `(0,∞)²`, equal to the quotient for `a ≠ b`, and `D(a,a) = p a^(-p-1)`.
+  For `|y| = 1`: `a = b`, and `c_d · 2(1-|x|²) · p |x-y|^(-d) = (1-|x|²)/(dσ_d|x-y|^d)` because `c_d(d-2) = 1/(dσ_d)`: the Poisson kernel. So on the set `{|x|<1, |y| ≤ 1, x ≠ y}` the quotient kernel is `c_d(1+|y|)(1-|x|²)D(a,b)`, continuous: `continuousOn_quotientKernel`.
+  (Continuity of the parameter integral: `continuous_parametric_intervalIntegral_of_continuous` on a compact neighbourhood, or avoid the integral: `D` is continuous where `a ≠ b` trivially, and at `(a₀,a₀)` by the mean value theorem, `D(a,b) = p ξ^(-p-1)` with `ξ` between `a` and `b`.)
+* `exists_quotientKernel_le`: `D(a,b) ≤ p a^(-p-1) = p|x-y|^(-d)`; `(1+|y|)(1-|x|²) ≤ 4(1-|x|)`. `C = 4 c_d p`, `=2/(dσ_d)`.
+* `exists_mul_newtonianKernel_le`: `b - a ≥ (1-|x|)(1-|y|) ≥ |x-y|²/κ² = a/κ²`, so `b ≥ (1+κ^(-2))a` and `G ≥ c_d(1 - (1+κ^(-2))^(-p)) a^(-p)`.
+* `exists_mul_one_sub_le_ballGreenKernel_zero`: `G(0,y) = c_d(|y|^(2-d) - 1) ≥ c_d (d-2)(1-|y|)` (Bernoulli: `s^(-m) - 1 ≥ m(1-s)` for `0 < s ≤ 1`).
+* `greenPotential_properties`: continuity on the closed ball: `continuousOn_integral_ballGreenKernel_mul`; zero on the sphere: `integral_ballGreenKernel_mul_eq_zero_of_norm_eq_one`; sign: kernel and density `≥ 0`; the Laplacian is `-f ≤ 0` (`laplacian_integral_ballGreenKernel_mul`), the potential is `C²` in the ball, and the super-mean value
+  property follows from `le_setAverage_ball_of_laplacian_nonneg` applied to minus the potential.
+* `ofReal_greenPotential_le`: `G(x,y) ≤ N0(x-y) = c_d|x-y|^(2-d)` for `x ≠ y` (`b ≥ a > 0`... the corrector is `≥ 0`), `{y = x}` is a null set; `ofReal_integral_eq_lintegral_ofReal` (integrable: `f` continuous with compact support, `G ≤ N0` locally integrable).
+
+## GreenApprox.lean (Claim R)
+**`exists_superharmonicOn_univ`.** Let `g(x) = |x|^(2-d) - 1` for `x ≠ 0`. Choose `K > 0` with `K(r^(2-d) - 1) ≥ 2 + ε`... precisely `K g(x) ≥ 1 + ε + 1` for `0 < |x| ≤ r'`, where `r' = (1+r)/2`. Choose `s ∈ (r', 1)` with `K(s^(2-d) - 1) < ε`. Define `w = v + ε` on `|x| ≤ r`, `w = min(v+ε, K g)` on `r < |x| < 1`, `w = K g` for `|x| ≥ 1`.
+Then `w = v + ε` on `|x| < r'` (there `Kg > 1+ε ≥ v+ε`) and `w = K g` on `|x| ≥ s`, `|x| < 1`, because `K g < ε ≤ v + ε`. So `w` is superharmonic on the three open sets `{|x| < r'}` (`v + ε`), `{r < |x| < 1}` (minimum of two superharmonic functions; `g` is harmonic off `0`: `harmonicOnNhd_newtonianKernel`, `HarmonicOnNhd.superharmonicOn`), `{|x| > s}` (`K g`),
+which cover `ℝᵈ`: `SuperharmonicOn.union` and `congr`.
+**`exists_mollification`.** `η` a smooth radial bump (`ContDiffBump`, normed) supported in `B(0, δ)`, `δ < min(s, 1-s)/2`; `g_δ = w * η`. Smooth: `w` is continuous. `|g_δ - w| ≤ ε` on the closed ball: uniform continuity on `closedBall 0 2`. For `|x| ≥ t := s + δ`: `w` is harmonic near `closedBall x δ` (as `|z| ≥ s`; use `δ` slightly smaller, so that the closed ball lies in the open set `{|z| > s}`),
+so the average against a radial probability density is `w(x)`: spherical means of harmonic functions, or layer cake over balls (a radial decreasing bump is a mixture of ball averages). `Δ g_δ ≤ 0`: the convolution of a superharmonic function with a density has the super-mean-value property for small balls *uniformly*: by the comparison
+principle `⨍_{B(x,ρ)} w ≤ w(x)` holds for all `ρ > 0` (global super-mean property on `ℝᵈ`; look in `Superharmonic.lean`, otherwise compare with the Poisson integral, see `integral_sphere_le` in M05), so `⨍_{B(x,ρ)} g_δ ≤ g_δ(x)` by Fubini. A smooth function with `Δ g(x₀) > 0` has `Δ g > 0` near `x₀`, and then `g(x₀) < ⨍` for small balls
+(strict form of `le_setAverage_ball_of_laplacian_nonneg`, applied to `g - (c/2d)|x-x₀|²` with `0 < c < Δg` near `x₀`: `g(x₀) ≤ ⨍ g - (c/2d)⨍|x-x₀|² < ⨍ g`). Contradiction.
+Look in Tau Ceti and in MR2297888 (`UnavoidableBalls/Regular.lean`, `Kernel.lean`) for mollifications of superharmonic functions before proving this again.
+**`eq_greenPotential`.** For `|x| > t`, `g` is equal near `x` to a harmonic function, so `Δ g = 0` there; the support is in `closedBall 0 t`. Let `f = -Δ g`, smooth with compact support in `𝔹`, and `h = g - ∫G(·,y)f(y)dy`: continuous on the closed ball, `0` on the sphere (`g = K(1-1) = 0`), `Δ h = Δ g + f = 0`. `eqOn_closure_of_laplacian_eq_of_eqOn_frontier`.
+**`exists_tendsto_greenPotential`.** For `n ∈ ℕ` take `rₙ = 1 - 1/(n+2)`, `εₙ = 1/(n+1)`; `wₙ` from the first statement, `gₙ` from the second with error `εₙ`, `fₙ = -Δ gₙ ≥ 0`. For `|x| ≤ r < 1` and `n` with `rₙ ≥ r`: `|G fₙ(x) - v(x)| ≤ |gₙ - wₙ| + εₙ ≤ 2εₙ`.

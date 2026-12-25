@@ -1,0 +1,31 @@
+{
+  "challenge_module": "PercolationDiffusionChallenge",
+  "solution_module": "PercolationDiffusionSolution",
+  "theorem_names": [
+    "PD.theorem1",
+    "PD.theorem1_bounded",
+    "PD.corollary1",
+    "PD.corollary1_lundh",
+    "PD.percolation_with_infinitely_many_obstacles",
+    "PD.lemma1",
+    "PD.lemma2",
+    "PD.lemma3",
+    "PD.proposition1",
+    "PD.lemma4",
+    "PD.exists_mul_tsum_le_capacity_iUnion_ball",
+    "PD.capacity_closedBall",
+    "PD.capacity_smul",
+    "PD.exists_isWhitney",
+    "PD.exists_isPoissonProcess",
+    "PD.avoidableInSpace_iff",
+    "PD.AdmissibleInSpace.lintegral_capacity",
+    "PD.AdmissibleInSpace.lintegral_wienerSeries",
+    "PD.percolation_in_space",
+    "PD.percolation_in_space_radial"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

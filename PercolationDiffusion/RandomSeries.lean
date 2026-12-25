@@ -35,7 +35,8 @@ theorem exists_colouring {r : ℕ → ℕ → Prop} (hsymm : ∀ j k, r j k → 
 
 /-- A series of independent random variables with values in `[0, ∞]` is finite with probability `0`
 or `1`, if its terms are finite. -/
-theorem measure_tsum_ne_top_eq_zero_or_one {X : ℕ → Ω → ℝ≥0∞} (hX : ∀ k, Measurable (X k))
+theorem measure_tsum_ne_top_eq_zero_or_one {ι : Type*} [Countable ι] {X : ι → Ω → ℝ≥0∞}
+    (hX : ∀ k, Measurable (X k))
     (hind : iIndepFun X P) (hfin : ∀ k ω, X k ω ≠ ∞) :
     P {ω | ∑' k, X k ω ≠ ∞} = 0 ∨ P {ω | ∑' k, X k ω ≠ ∞} = 1 := by
   sorry
@@ -43,8 +44,8 @@ theorem measure_tsum_ne_top_eq_zero_or_one {X : ℕ → Ω → ℝ≥0∞} (hX :
 /-- A series of independent, uniformly bounded, nonnegative random variables that is finite almost
 surely has finite expectation. This is the consequence of the three-series theorem that the proof of
 Lemma 4 uses. -/
-theorem tsum_lintegral_ne_top_of_ae {X : ℕ → Ω → ℝ≥0∞} (hX : ∀ k, Measurable (X k))
-    (hind : iIndepFun X P) {B : ℝ≥0} (hB : ∀ k ω, X k ω ≤ B)
+theorem tsum_lintegral_ne_top_of_ae {ι : Type*} [Countable ι] {X : ι → Ω → ℝ≥0∞}
+    (hX : ∀ k, Measurable (X k)) (hind : iIndepFun X P) {B : ℝ≥0} (hB : ∀ k ω, X k ω ≤ B)
     (h : ∀ᵐ ω ∂P, ∑' k, X k ω ≠ ∞) : ∑' k, ∫⁻ ω, X k ω ∂P ≠ ∞ := by
   sorry
 
@@ -57,8 +58,8 @@ theorem exists_term_le (hd : 3 ≤ d) :
   sorry
 
 /-- The decomposition into finitely many groups of independent random variables, for a general
-family of compact sets `Qₖ` in an open set `D` (the proof of Lemma 2). Every `Q̂ₖ` meets at most `n` of the
-sets `Q̂ⱼ`. The measurable functions `Yₖ` are almost surely equal to the capacities. -/
+family of compact sets `Qₖ` in an open set `D` (the proof of Lemma 2). Every `Q̂ₖ` meets at most `n`
+of the sets `Q̂ⱼ`. The measurable functions `Yₖ` are almost surely equal to the capacities. -/
 theorem exists_independent_groups (hd : 3 ≤ d) {D : Set (Space d)} (hD : IsOpen D)
     (hφ : Measurable φ) {Λ : Measure (Space d)} [SigmaFinite Λ] (hN : IsPoissonProcess P N Λ)
     (hΛ : ∀ K ⊆ D, IsCompact K → Λ K < ∞) {Q : ℕ → Set (Space d)} (hQ : ∀ k, IsCompact (Q k))

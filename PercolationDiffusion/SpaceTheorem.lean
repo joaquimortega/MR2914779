@@ -26,6 +26,15 @@ universe u
 
 variable {d : ℕ} {φ ν : Space d → ℝ}
 
+/-- Harnack chains in space: the values of `φ` and of `ν` are comparable at the end points of a
+segment that is not long in comparison with the distance to the origin, along the whole segment. -/
+theorem AdmissibleInSpace.exists_comparable (h : AdmissibleInSpace φ ν) (R : ℝ) {κ : ℝ}
+    (hκ : 0 < κ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ x y : Space d, dist x y ≤ R * (1 + ‖x‖) →
+      (∀ z ∈ segment ℝ x y, κ * (1 + ‖x‖) ≤ 1 + ‖z‖) →
+        φ y ≤ C * φ x ∧ φ x ≤ C * φ y ∧ ν y ≤ C * ν x ∧ ν x ≤ C * ν y := by
+  sorry
+
 /-- **(22)**: `𝔼 [cap (A_𝒫 ∩ Qₖ)] ∼ φ(x)^(d-2) μ(Qₖ)` for `x ∈ Qₖ`. -/
 theorem AdmissibleInSpace.lintegral_capacity (hd : 3 ≤ d) (h : AdmissibleInSpace φ ν) :
     ∃ C : ℝ≥0, 0 < C ∧ ∀ {Ω : Type u} [MeasurableSpace Ω] (P : Measure Ω)

@@ -5,8 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import PercolationDiffusion.LemmaOneIf
-public import PercolationDiffusion.GreenApprox
+public import PercolationDiffusion.LemmaOne
 
 /-!
 # The Wiener criterion at infinity
@@ -38,6 +37,16 @@ theorem SuperharmonicOn.exists_shell_lt (hd : d ≠ 0) {v : Space d → ℝ}
     (hv : SuperharmonicOn v univ) (h0 : ∀ x, 0 ≤ v x) (hinf : ∀ ε > (0 : ℝ), ∃ x, v x < ε) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ x : Space d, R ≤ ‖x‖ ∧ ‖x‖ ≤ 2 * R ∧ v x < ε := by
+  sorry
+
+/-- The Newtonian potential of a smooth nonnegative density with compact support is a continuous
+superharmonic function on `ℝᵈ` that tends to `0` at infinity. -/
+theorem newtonianPotential_properties (hd : 3 ≤ d) {g : Space d → ℝ} (hg : ContDiff ℝ 2 g)
+    (hg0 : ∀ y, 0 ≤ g y) (hc : HasCompactSupport g) :
+    SuperharmonicOn (fun x ↦ ∫ y, newtonianKernel d (x - y) * g y) univ ∧
+      (∀ x, 0 ≤ ∫ y, newtonianKernel d (x - y) * g y) ∧
+      Tendsto (fun x ↦ ∫ y, newtonianKernel d (x - y) * g y) (Bornology.cobounded (Space d))
+        (𝓝 0) := by
   sorry
 
 /-- The first half of the criterion. -/

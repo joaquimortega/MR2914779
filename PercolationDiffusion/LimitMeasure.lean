@@ -49,11 +49,17 @@ structure IsLimitMeasure (v : Space d → ℝ) (Λ : Measure (Space d)) : Prop w
 
 /-- If Green potentials of nonnegative densities converge to `v`, locally uniformly in the ball,
 then `v` has a limit measure. -/
-theorem exists_isLimitMeasure (hd : 3 ≤ d) (hv : ContinuousOn v (ball 0 1)) {f : ℕ → Space d → ℝ}
-    (hf : ∀ n, Continuous (f n)) (hf0 : ∀ n y, 0 ≤ f n y) (hsupp : ∀ n, tsupport (f n) ⊆ ball 0 1)
+theorem exists_isLimitMeasure (hd : 3 ≤ d) {f : ℕ → Space d → ℝ} (hf : ∀ n, Continuous (f n))
+    (hf0 : ∀ n y, 0 ≤ f n y) (hsupp : ∀ n, tsupport (f n) ⊆ ball 0 1)
     (hlim : ∀ r < 1, TendstoUniformlyOn (fun n x ↦ ∫ y, ballGreenKernel d x y * f n y) v atTop
       (closedBall 0 r)) :
     ∃ Λ : Measure (Space d), IsLimitMeasure v Λ := by
+  sorry
+
+/-- If `v ≤ 1`, a limit measure of `v` has no atoms in the ball. -/
+theorem IsLimitMeasure.measure_singleton (hd : 3 ≤ d) (hΛ : IsLimitMeasure v Λ)
+    (h1 : ∀ x ∈ ball (0 : Space d) 1, v x ≤ 1) {x : Space d} (hx : x ∈ ball (0 : Space d) 1) :
+    Λ {x} = 0 := by
   sorry
 
 /-! ### Behaviour near the sphere -/

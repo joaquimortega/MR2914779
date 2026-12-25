@@ -28,8 +28,8 @@ namespace PD
 
 variable {d : ℕ} {A E : Set (Space d)} {a : ℕ → Space d} {ℓ : ℕ → ℝ} {r : ℝ}
 
-/-- The neighbourhood of radius `ℓ / 2` of the cube with side `ℓ`. -/
-def fatCube (a : Space d) (ℓ : ℝ) : Set (Space d) := cthickening (ℓ / 2) (cube a ℓ)
+/-- The neighbourhood of radius `ℓ / 4` of the cube with side `ℓ`. -/
+def fatCube (a : Space d) (ℓ : ℝ) : Set (Space d) := cthickening (ℓ / 4) (cube a ℓ)
 
 /-- The fat Whitney cubes lie in the ball: `1 - |y| ≥ (1 - |x|) / 2` for `x ∈ Qₖ` and `y` in the
 fat cube. -/

@@ -96,6 +96,7 @@ almost surely there are infinitely many obstacles. -/
 theorem percolation_with_infinitely_many_obstacles (hd : 3 ≤ d) {c : ℝ} (hc : 0 < c) (hc1 : c < 1)
     (hN : IsPoissonProcess P N (intensity (ball 0 1) fun x ↦ ((1 - ‖x‖) ^ (d - 1))⁻¹)) :
     PercolationDiffusion P N (fun x ↦ c * (1 - ‖x‖)) ∧
+      (∀ᵐ ω ∂P, Avoidable (archipelago (ball 0 1) (fun x ↦ c * (1 - ‖x‖)) (N ω))) ∧
       ∫⁻ ω, N ω (ball 0 1) ∂P = ∞ ∧ ∀ᵐ ω ∂P, N ω (ball 0 1) = ∞ := by
   sorry
 

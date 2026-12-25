@@ -199,7 +199,7 @@ structure AdmissibleInSpace (φ ν : Space d → ℝ) : Prop where
 divided into `3^d` cubes of side `3^j`; the cube with index `(j, m)` has centre `3^j (m - 1)`, where
 `1 = (1, …, 1)`. The central cube, `m = 1`, is left out. -/
 def spaceCorner (q : ℕ × {m : Fin d → Fin 3 // m ≠ 1}) : Space d :=
-  WithLp.toLp 2 fun i ↦ (3 : ℝ) ^ q.1 * (((q.2.1 i : ℕ) : ℝ) - 3 / 2)
+  WithLp.toLp 2 fun i ↦ (3 : ℝ) ^ q.1 * (((q.2.val i : ℕ) : ℝ) - 3 / 2)
 
 /-- The Wiener series (21) at infinity, `W(A, ∞) = ∑ ℓ(Qₖ)^(2-d) cap (A ∩ Qₖ)`. -/
 def wienerSeriesAtInfinity (A : Set (Space d)) : ℝ≥0∞ :=

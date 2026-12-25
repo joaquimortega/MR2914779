@@ -81,13 +81,12 @@ theorem lintegral_ball_eq_tsum (h : IsWhitney a ℓ) (μ : Measure (Space d)) (h
     ∫⁻ x in ball 0 1, f x ∂μ = ∑' k, ∫⁻ x in cube (a k) (ℓ k), f x ∂μ := by
   sorry
 
-/-- Bounded overlap: for `c < 1`, a cube has at most `N` neighbours `Qⱼ` with points `x ∈ Qⱼ`,
-`y ∈ Qₖ` at distance at most `c (1 - |x|)`; `N` depends only on `d` and `c`. -/
-theorem exists_card_neighbours_le (d : ℕ) (hd : d ≠ 0) {c : ℝ} (hc : c < 1) :
+/-- Bounded overlap: a cube has at most `N` neighbours `Qⱼ` with points `x ∈ Qⱼ`, `y ∈ Qₖ` whose
+distance is at most `R` times their distances to the sphere; `N` depends only on `d` and `R`. -/
+theorem exists_encard_neighbours_le (hd : d ≠ 0) (R : ℝ) :
     ∃ N : ℕ, ∀ (a : ℕ → Space d) (ℓ : ℕ → ℝ), IsWhitney a ℓ → ∀ k,
-      {j | ∃ x ∈ cube (a j) (ℓ j), ∃ y ∈ cube (a k) (ℓ k), dist x y ≤ c * (1 - ‖x‖)}.encard ≤ N ∧
-      {j | ∃ x ∈ cube (a k) (ℓ k), ∃ y ∈ cube (a j) (ℓ j), dist x y ≤ c * (1 - ‖x‖)}.encard
-        ≤ N := by
+      {j | ∃ x ∈ cube (a j) (ℓ j), ∃ y ∈ cube (a k) (ℓ k),
+        dist x y ≤ R * (1 - ‖x‖) ∧ dist x y ≤ R * (1 - ‖y‖)}.encard ≤ N := by
   sorry
 
 /-- Only finitely many cubes have side at least `η > 0`. -/

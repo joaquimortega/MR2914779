@@ -25,9 +25,9 @@ namespace PD
 
 variable {d : ℕ} {A : Set (Space d)} {a : ℕ → Space d} {ℓ : ℕ → ℝ}
 
-/-- The cut-off of a cube: `1` at distance at most `ℓ / 4`, and `0` at distance at least `ℓ / 2`. -/
+/-- The cut-off of a cube: `1` at distance at most `ℓ / 8`, and `0` at distance at least `ℓ / 4`. -/
 def cubeCutoff (a : Space d) (ℓ : ℝ) (y : Space d) : ℝ :=
-  max 0 (min 1 (2 - 4 * infDist y (cube a ℓ) / ℓ))
+  max 0 (min 1 (2 - 8 * infDist y (cube a ℓ) / ℓ))
 
 /-- The integral over a subset `T` of the sphere of `ρₖ(τ)^(-d)` is at most
 `C / dist(T, Qₖ)`. -/
