@@ -66,8 +66,8 @@ theorem isOpen_diff_archipelago (h : Admissible φ ν) {ξ : Measure (Space d)}
     (hξ : IsRegularIn (ball 0 1) ξ) : IsOpen (ball 0 1 \ archipelago (ball 0 1) φ ξ) := by
   sorry
 
-/-- The sets `Q̂` have bounded overlap with the Whitney cubes: at most `n` cubes `Qⱼ` have a set `Q̂ⱼ`
-that meets `Q̂ₖ`. -/
+/-- The sets `Q̂` of the Whitney cubes have bounded overlap: each `Q̂ₖ` meets at most `n` of the
+sets `Q̂ⱼ`. -/
 theorem exists_encard_hatSet_le (h : Admissible φ ν) (hd : d ≠ 0) (hW : IsWhitney a ℓ) :
     ∃ n : ℕ, ∀ k, {j | (hatSet (ball 0 1) φ (cube (a j) (ℓ j)) ∩
       hatSet (ball 0 1) φ (cube (a k) (ℓ k))).Nonempty}.encard ≤ n := by

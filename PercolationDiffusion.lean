@@ -14,6 +14,8 @@ public import PercolationDiffusion.Poisson
 public import PercolationDiffusion.PropositionOne
 public import PercolationDiffusion.RandomCapacity
 public import PercolationDiffusion.RandomSeries
+public import PercolationDiffusion.SpaceTheorem
+public import PercolationDiffusion.SpaceWiener
 public import PercolationDiffusion.Superharmonic
 public import PercolationDiffusion.TheoremOne
 public import PercolationDiffusion.Whitney

@@ -12,8 +12,9 @@ public import PercolationDiffusion.RandomSeries
 # Theorem 1 and Corollary 1
 
 Percolation diffusion occurs if and only if the Poisson balayage (9) is finite on a set of positive
-measure of the sphere, and then the archipelago is avoidable with probability `1`. In the radial case
-the condition is the integral (10); Lundh's case is (11). The last theorem is the remark on (12).
+measure of the sphere, and then the archipelago is avoidable with probability `1`. In the radial
+case the condition is the integral (10); Lundh's case is (11). The last theorem is the remark
+on (12).
 Blueprint: `blueprint/M10_TheoremOne.md`.
 -/
 

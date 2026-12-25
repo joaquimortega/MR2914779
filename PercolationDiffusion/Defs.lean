@@ -167,4 +167,44 @@ def wienerSeries (a : ℕ → Space d) (ℓ : ℕ → ℝ) (A : Set (Space d)) (
   ∑' k, ENNReal.ofReal (ℓ k ^ 2 / infDist (τ : Space d) (cube (a k) (ℓ k)) ^ d) *
     capacity (A ∩ cube (a k) (ℓ k))
 
+/-! ## Percolation diffusion in space (Section 5) -/
+
+/-- The set of obstacles `A` in `ℝᵈ` is avoidable: its harmonic measure is less than `1` at some
+point outside `A`. -/
+def AvoidableInSpace (A : Set (Space d)) : Prop :=
+  ∃ x ∉ A, harmonicMeasure univ A x < 1
+
+/-- The assumptions of Section 5 on the radius function and on the intensity in `ℝᵈ`. The paper
+asks that `φ` and `ν` are roughly constant on the cubes `Qₖ` and that `|x|² φ(x)^(d-2) ν(x) = O(1)`;
+these are the conditions (5) and (6) with `1 + |x|` in place of `1 - |x|`. -/
+structure AdmissibleInSpace (φ ν : Space d → ℝ) : Prop where
+  /-- `φ` is measurable. -/
+  measurable_radius : Measurable φ
+  /-- `ν` is measurable. -/
+  measurable_intensity : Measurable ν
+  /-- The radii are positive. -/
+  radius_pos : ∀ x, 0 < φ x
+  /-- The intensity is nonnegative. -/
+  intensity_nonneg : ∀ x, 0 ≤ ν x
+  /-- `φ` and `ν` have comparable values at `x` and in `B(x, (1 + |x|) / 2)`. -/
+  comparable : ∃ C > (1 : ℝ), ∀ x, ∀ y ∈ ball x ((1 + ‖x‖) / 2),
+    (1 / C * φ x ≤ φ y ∧ φ y ≤ C * φ x) ∧ 1 / C * ν x ≤ ν y ∧ ν y ≤ C * ν x
+  /-- The obstacles are small in comparison with their distance to the origin. -/
+  radius_le : ∃ c < (1 : ℝ), ∀ x, φ x ≤ c * (1 + ‖x‖)
+  /-- `|x|² φ(x)^(d-2) ν(x) = O(1)` as `|x| → ∞`. -/
+  isBigO : (fun x : Space d ↦ ‖x‖ ^ 2 * φ x ^ (d - 2) * ν x) =O[Bornology.cobounded (Space d)]
+    fun _ ↦ (1 : ℝ)
+
+/-- The lowest corner of the cubes of Section 5. The cube with centre `0` and side `3^(j+1)` is
+divided into `3^d` cubes of side `3^j`; the cube with index `(j, m)` has centre `3^j (m - 1)`, where
+`1 = (1, …, 1)`. The central cube, `m = 1`, is left out. -/
+def spaceCorner (q : ℕ × {m : Fin d → Fin 3 // m ≠ 1}) : Space d :=
+  WithLp.toLp 2 fun i ↦ (3 : ℝ) ^ q.1 * (((q.2.1 i : ℕ) : ℝ) - 3 / 2)
+
+/-- The Wiener series (21) at infinity, `W(A, ∞) = ∑ ℓ(Qₖ)^(2-d) cap (A ∩ Qₖ)`. -/
+def wienerSeriesAtInfinity (A : Set (Space d)) : ℝ≥0∞ :=
+  ∑' q : ℕ × {m : Fin d → Fin 3 // m ≠ 1},
+    ENNReal.ofReal ((((3 : ℝ) ^ q.1) ^ (d - 2))⁻¹) *
+      capacity (A ∩ cube (spaceCorner q) (3 ^ q.1))
+
 end PD
