@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PercolationDiffusion.LemmaOne
+public import PercolationDiffusion.SpaceCubes
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Potential
 
 /-!

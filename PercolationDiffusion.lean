@@ -1,6 +1,7 @@
 module
 
 public import PercolationDiffusion.Admissible
+public import PercolationDiffusion.BoundaryDensity
 public import PercolationDiffusion.Bridge
 public import PercolationDiffusion.Capacity
 public import PercolationDiffusion.CubeEstimate
@@ -14,6 +15,8 @@ public import PercolationDiffusion.Poisson
 public import PercolationDiffusion.PropositionOne
 public import PercolationDiffusion.RandomCapacity
 public import PercolationDiffusion.RandomSeries
+public import PercolationDiffusion.SpaceAdmissible
+public import PercolationDiffusion.SpaceCubes
 public import PercolationDiffusion.SpaceTheorem
 public import PercolationDiffusion.SpaceWiener
 public import PercolationDiffusion.Superharmonic

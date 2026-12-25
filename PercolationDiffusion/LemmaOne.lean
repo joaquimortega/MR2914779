@@ -5,9 +5,9 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import PercolationDiffusion.BoundaryDensity
 public import PercolationDiffusion.GreenApprox
 public import PercolationDiffusion.LemmaOneIf
-public import PercolationDiffusion.LimitMeasure
 
 /-!
 # Lemma 1: avoidable sets and the Wiener-type series

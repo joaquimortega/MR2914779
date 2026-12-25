@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PercolationDiffusion.RandomSeries
+public import PercolationDiffusion.SpaceAdmissible
 public import PercolationDiffusion.SpaceWiener
 
 /-!
@@ -25,30 +26,6 @@ namespace PD
 universe u
 
 variable {d : ℕ} {φ ν : Space d → ℝ}
-
-/-- Harnack chains in space: the values of `φ` and of `ν` are comparable at the end points of a
-segment that is not long in comparison with the distance to the origin, along the whole segment. -/
-theorem AdmissibleInSpace.exists_comparable (h : AdmissibleInSpace φ ν) (R : ℝ) {κ : ℝ}
-    (hκ : 0 < κ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ x y : Space d, dist x y ≤ R * (1 + ‖x‖) →
-      (∀ z ∈ segment ℝ x y, κ * (1 + ‖x‖) ≤ 1 + ‖z‖) →
-        φ y ≤ C * φ x ∧ φ x ≤ C * φ y ∧ ν y ≤ C * ν x ∧ ν x ≤ C * ν y := by
-  sorry
-
-/-- The geometry of an obstacle with centre `p` that meets a cube at `y`: `z` is on the segment. -/
-theorem norm_bounds_of_radius_le {c b : ℝ} (hc0 : 0 ≤ c) (hc : c < 1) (hb : 0 ≤ b) {p y z : Space d}
-    (hz : dist p z ≤ dist p y) (hy : dist p y ≤ c * ‖p‖ + b) :
-    dist p y ≤ (c + b) * (1 + ‖p‖) ∧ (1 - c) / (1 + b) * (1 + ‖p‖) ≤ 1 + ‖z‖ ∧
-      1 + ‖y‖ ≤ (2 + b) * (1 + ‖p‖) := by
-  have h1 : ‖p‖ ≤ ‖z‖ + dist p z := by
-    rw [dist_eq_norm]; simpa using norm_add_le z (p - z)
-  have h2 : ‖y‖ ≤ ‖p‖ + dist p y := by
-    rw [dist_comm, dist_eq_norm]; simpa using norm_add_le p (y - p)
-  have hp := norm_nonneg p
-  have hzn := norm_nonneg z
-  refine ⟨by nlinarith, ?_, by nlinarith⟩
-  rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
-  nlinarith
 
 /-- **(22)**: `𝔼 [cap (A_𝒫 ∩ Qₖ)] ∼ φ(x)^(d-2) μ(Qₖ)` for `x ∈ Qₖ`. -/
 theorem AdmissibleInSpace.lintegral_capacity (hd : 3 ≤ d) (h : AdmissibleInSpace φ ν) :

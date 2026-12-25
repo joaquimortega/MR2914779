@@ -1,5 +1,5 @@
 # M05 — Lemma 1: avoidable sets and the Wiener-type series
-Files `LemmaOneIf.lean`, `LimitMeasure.lean`, `LemmaOne.lean`. In the paper (p. 1992) Lemma 1 is quoted from Gardiner–Ghergu [8] and Aikawa [1]. Here is a direct proof. It does not use minimal thinness: Aikawa's pointwise criterion is neither used nor proved.
+Files `LemmaOneIf.lean`, `LimitMeasure.lean`, `BoundaryDensity.lean`, `LemmaOne.lean`. In the paper (p. 1992) Lemma 1 is quoted from Gardiner–Ghergu [8] and Aikawa [1]. Here is a direct proof. It does not use minimal thinness: Aikawa's pointwise criterion is neither used nor proved.
 
 Setting: `A ⊆ 𝔹`, `𝔹 \ A` open. Whitney cubes `Qₖ`, side `ℓₖ`, `√dℓₖ ≤ 1-|x| ≤ 5√dℓₖ` on `Qₖ`; `ρₖ(τ) = dist(τ,Qₖ) ≥ √dℓₖ`; `|x-τ| ≤ 2ρₖ(τ)` on `Qₖ`. `Q*ₖ = fatCube` (distance `≤ ℓₖ/4`). `A ∩ Qₖ = Qₖ \ (𝔹 \ A)` is compact.
 `G` Green kernel, `K = quotientKernel`, `P` Poisson kernel with respect to `σ`, `∫P(x,·)dσ = 1`.
@@ -26,7 +26,7 @@ continuous on the closed ball, `0` on the sphere, `≥ 0` and superharmonic.
 *Conclusion.* `v = 1 - h + s` is superharmonic on `𝔹`, `v ≥ 0` (`h ≤ 1`), and on `A∩Qₖ`: `s ≥ Hₖpₖ ≥ h`, so `v ≥ 1` on `A`. A point with `v < 1`: choose a finite `F` with `∑_{k∉F}Hₖpₖ(0) ≤ h₀/4`, `s = s₁ + s₂`. `s₁` is continuous on the closed ball and `0` on the sphere: `s₁ ≤ h₀/4` on `|x| = r` for `r` near `1`. `∫s₂(rθ)dσ ≤ σ(S)h₀/4` (`SuperharmonicOn.integral_sphere_le_of_closedBall` at `x = 0`; `s₂` is superharmonic).
 So `∫(s - h)(rθ)dσ ≤ σ(S)(h₀/4 + h₀/4 - h₀) < 0`: some `x`, `|x| = r`, has `s(x) < h(x)`, `v(x) < 1`. Apply `SuperharmonicOn.avoidable`.
 
-## Part 2 (`LimitMeasure.lean`)
+## Part 2 (`LimitMeasure.lean`; from the bounds of the surface measure on: `BoundaryDensity.lean`)
 **`exists_isLimitMeasure`.** `λₙ = (1-|y|)fₙ(y)dy` on `𝔹`. By `exists_mul_one_sub_le_ballGreenKernel_zero` `cλₙ(ℝᵈ) ≤ ∫G(0,y)fₙ → v(0)`: masses bounded by some `M` (all `n`, after finitely many finite masses). The measures of mass `≤ M` on the compact space `closedBall 0 1` form a compact set in the weak topology (Mathlib `isCompact_setOfPred_finiteMeasure_le_of_compactSpace`); let `𝒰` be an ultrafilter finer than `atTop`: `λₙ → Λ` along `𝒰`. Push `Λ` to `ℝᵈ`.
 *(integral_le)* `ψ` as in the statement: `y ↦ ψ(y)K(x,y)` is continuous on the closed ball (it is `0` near `x`; `continuousOn_quotientKernel`). `∫ψK(x,·)dΛ = lim∫ψ(y)G(x,y)fₙ(y)dy ≤ lim∫G(x,y)fₙ(y)dy = v(x)` (`K(1-|y|) = G` in `𝔹`).
 *(capacity_le)* `(x,y) ↦ (1-χ(y))K(x,y)` is continuous on the compact set `Q × closedBall`: zero for `y` near `Q`, and `x ≠ y` otherwise. So `x ↦ (1-χ)K(x,·)` is a continuous map from `Q` to `C(closedBall)`, with compact image, and `∫(1-χ)K(x,·)dλₙ → ∫(1-χ)K(x,·)dΛ` uniformly on `Q` (bounded masses: finite `ε`-net). Let `0 < η < δ/3`. For `𝒰`-many `n`, for all `x ∈ E`:

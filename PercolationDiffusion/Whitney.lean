@@ -28,6 +28,9 @@ variable {d : ℕ} {a : ℕ → Space d} {ℓ : ℕ → ℝ} {k : ℕ} {x y : Sp
 /-- The centre of the cube with lowest corner `a` and side `ℓ`. -/
 def cubeCenter (a : Space d) (ℓ : ℝ) : Space d := WithLp.toLp 2 fun i ↦ (a i + ℓ / 2 : ℝ)
 
+/-- The neighbourhood of radius `ℓ / 4` of the cube with side `ℓ`. -/
+def fatCube (a : Space d) (ℓ : ℝ) : Set (Space d) := cthickening (ℓ / 4) (cube a ℓ)
+
 /-- Cubes are compact. -/
 theorem isCompact_cube (a : Space d) (ℓ : ℝ) : IsCompact (cube a ℓ) := by
   sorry

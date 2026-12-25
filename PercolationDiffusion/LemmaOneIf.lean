@@ -9,6 +9,7 @@ public import PercolationDiffusion.Bridge
 public import PercolationDiffusion.Green
 public import PercolationDiffusion.Whitney
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 
 /-!
 # Lemma 1, first half: a finite Wiener-type series implies avoidability
@@ -27,9 +28,6 @@ open scoped ENNReal NNReal Topology ContDiff
 namespace PD
 
 variable {d : ℕ} {A E : Set (Space d)} {a : ℕ → Space d} {ℓ : ℕ → ℝ} {r : ℝ}
-
-/-- The neighbourhood of radius `ℓ / 4` of the cube with side `ℓ`. -/
-def fatCube (a : Space d) (ℓ : ℝ) : Set (Space d) := cthickening (ℓ / 4) (cube a ℓ)
 
 /-- The fat Whitney cubes lie in the ball, at a distance to the sphere comparable with their
 sides. -/

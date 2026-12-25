@@ -32,3 +32,5 @@ Practical notes.
 * Stop only processes that you started. Do not touch other folders of `/data/lean/papers-lean`.
 * Several agents work at the same time and share the temporary folder of the session: put your temporary files in `scratch/` of your own worktree, never in `/tmp`.
 * Keep commands short: scratch files that take about a minute, independent non-Lean commands in parallel. There is one Lean build at a time for the whole project; do not start a second one while yours waits.
+* You may add imports of compiled modules (Mathlib, Tau Ceti, AnalysisToolkit) to your own files. You may not import another file of the project that is not already below yours without saying so in the report.
+* Lean code of the referees that you may copy (read only): `/data/lean/papers-lean/MR2914779/scratch/rv1/T2.lean` (checked library names, smoothness of `Δ g`, the kernel with `expNegInvGlue`), `.../scratch/rv2/{A,B,D,E,F}.lean` (`E.lean`: measure-theoretic part of the lower bound of Lemma 3), `.../scratch/rv3/Interfaces.lean`.

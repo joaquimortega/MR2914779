@@ -1,6 +1,8 @@
 # M11 — Section 5: percolation diffusion in space
-Files `SpaceWiener.lean`, `SpaceTheorem.lean`. Cubes `Q_q`, `q = (j, m)`: centre `3^j(m-1)`, side `s_q = 3^j`, `m ∈ {0,1,2}^d`, `m ≠ 1`. For fixed `j` they are the cubes that fill `[-3^(j+1)/2, 3^(j+1)/2]^d \ [-3^j/2, 3^j/2]^d`; all together fill `ℝᵈ` minus the open cube `C₀ = (-1/2,1/2)^d`. On `Q_q`: `s_q/2 ≤ |x| ≤ (3/2)√ds_q`.
+Files `SpaceCubes.lean`, `SpaceWiener.lean`, `SpaceAdmissible.lean`, `SpaceTheorem.lean`. Cubes `Q_q`, `q = (j, m)`: centre `3^j(m-1)`, side `s_q = 3^j`, `m ∈ {0,1,2}^d`, `m ≠ 1`. For fixed `j` they are the cubes that fill `[-3^(j+1)/2, 3^(j+1)/2]^d \ [-3^j/2, 3^j/2]^d`; all together fill `ℝᵈ` minus the open cube `C₀ = (-1/2,1/2)^d`. On `Q_q`: `s_q/2 ≤ |x| ≤ (3/2)√ds_q`.
 The points at distance `≤ s_q/4` from `Q_q` (`Q*_q`) have `s_q/4 ≤ |y| ≤ 2√ds_q`, so each `y` is in at most `N = N(d)` of the `Q*_q`.
+
+`lintegral_compl_centralCube`: the interiors are disjoint and the boundaries are null; for the covering: if `t = max|xᵢ| > 1/2` take `j` with `3^j/2 < t ≤ 3^(j+1)/2` and `mᵢ` with `|xᵢ - 3^j(mᵢ-1)| ≤ 3^j/2`. `exists_encard_side_le`: `3^j` in an interval of bounded ratio leaves boundedly many `j`, and each has at most `3^d` cubes.
 
 ## Part A. The Wiener criterion at infinity (quoted in the paper from [8]; here proved)
 **`AvoidableInSpace.exists_superharmonicOn`.** As in M01: an upper function `u` with `u(x₀) < 1`, `x₀ ∉ A`; `w = min(u,1)`, extended by `1` on `A`: superharmonic on `ℝᵈ`, `0 ≤ w ≤ 1`, `w = 1` on `A`. `m = inf w < 1`; `v = (w-m)/(1-m)`: superharmonic, values in `[0,1]`, `1` on `A`, infimum `0`.
