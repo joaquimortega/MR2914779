@@ -87,14 +87,14 @@ def IsPoissonProcess {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] (P 
             ((poissonMeasure (Λ (A i)).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) P)
     ∧ ∀ A, MeasurableSet A → Λ A = ∞ → ∀ᵐ ω ∂P, N ω A = ∞
 
-/-- The mean measure `dμ = ν(x) dx` on the unit ball. -/
-def intensity (ν : Space d → ℝ) : Measure (Space d) :=
-  (volume.restrict (ball 0 1)).withDensity fun x ↦ ENNReal.ofReal (ν x)
+/-- The mean measure `dμ = ν(x) dx` on the domain `D`; it is the unit ball except in Section 5. -/
+def intensity (D : Set (Space d)) (ν : Space d → ℝ) : Measure (Space d) :=
+  (volume.restrict D).withDensity fun x ↦ ENNReal.ofReal (ν x)
 
 /-- The archipelago `A_𝒫` of (8): the union of the closed balls `B̄(p, φ(p))`, for the points `p`
-of the realisation `ξ` in the unit ball. -/
-def archipelago (φ : Space d → ℝ) (ξ : Measure (Space d)) : Set (Space d) :=
-  ⋃ p ∈ {p ∈ ball (0 : Space d) 1 | ξ {p} ≠ 0}, closedBall p (φ p)
+of the realisation `ξ` in the domain `D`; it is the unit ball except in Section 5. -/
+def archipelago (D : Set (Space d)) (φ : Space d → ℝ) (ξ : Measure (Space d)) : Set (Space d) :=
+  ⋃ p ∈ {p ∈ D | ξ {p} ≠ 0}, closedBall p (φ p)
 
 /-- The assumptions on the radius function `φ` and on the intensity `ν`. Measurability and the
 signs are implicit in the paper; the other fields are (5), (6) and (7). -/
@@ -126,7 +126,7 @@ def balayage (φ ν : Space d → ℝ) (τ : sphere (0 : Space d) 1) : ℝ≥0�
 (`P` is applied as an outer measure; by Theorem 1 the event has probability `0` or `1`.) -/
 def PercolationDiffusion {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     (N : Ω → Measure (Space d)) (φ : Space d → ℝ) : Prop :=
-  P {ω | Avoidable (archipelago φ (N ω))} ≠ 0
+  P {ω | Avoidable (archipelago (ball 0 1) φ (N ω))} ≠ 0
 
 /-! ## Newtonian capacity, Whitney cubes and the Wiener-type series -/
 
