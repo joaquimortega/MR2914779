@@ -37,3 +37,11 @@ Proof of the claim. Fix `x`. (a) If `|x - yᵢ| ≥ rᵢ` the potential of the `
 (b) The balls `B(yᵢ,rᵢ)` are disjoint, so at most one `i` has `|x-yᵢ| < rᵢ`; its term is at most `ρᵢ^(d-2) (ρᵢ/2)^(2-d) = 2^(d-2)`. (c) The balls `B(yᵢ, rᵢ)` lie in a ball of radius `R = R(d)` around `z`: `|yᵢ - z| < 1` and `rᵢ ≤ σ_d^(-1/d)` as `ρᵢ ≤ 1`
 (`ρᵢ ≤ 1` because `B(yᵢ,ρᵢ) ⊆ B(z,1)`). Summing (a) over disjoint balls: `≤ ∫_{B(z,R)} |x-y|^(2-d) dy ≤ C` (`exists_potential_restrict_ball_le`). Total `≤ C + 2^(d-2)`.
 The hypothesis `2ρᵢ ≤ rᵢ` is used in (a): it gives `ρᵢ/2 < rᵢ ≤ |x-yᵢ|`.
+
+## Implementation notes
+* `mul_capacity_le`: no separate case `t = ∞`; the proof reduces to finite `s < t` (`ENNReal.mul_le_of_forall_lt`) and uses
+  `s⁻¹μ`. `capacity_closedBall` with `r = 0` applies it with `t = ∞` to `dirac a`.
+* (18): the radius of the ball that contains the large balls is bounded with `ρᵢ ≤ 1/√(σ_d2^d)`,
+  without first showing `ρᵢ ≤ 1`.
+* The identity `(σ^(-1/d) ρ^(1-2/d))^d = σ⁻¹ ρ^(d-2)` is the public lemma `rpow_neg_inv_mul_rpow_one_sub_pow`
+  (also used in `CubeEstimate.lean`).

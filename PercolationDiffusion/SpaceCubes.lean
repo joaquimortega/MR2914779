@@ -10,13 +10,11 @@ public import PercolationDiffusion.Whitney
 /-!
 # The cubes of Section 5
 
-The cubes `cube (spaceCorner q) (3 ^ q.1)` fill the space outside the central cube of side `1`, and
-their distance to the origin is comparable with their side.
-Blueprint: `blueprint/M11_Space.md`, first paragraph.
-
-## Implementation notes
-
-* `centralCube_union_iUnion` is stated before `lintegral_compl_centralCube`, which uses it.
+The cubes `cube (spaceCorner q) (3 ^ q.1)` of Section 5 of Carroll, O'Donovan and Ortega-Cerdà,
+*On Lundh's percolation diffusion*, pp. 1996–1997. Together with the central cube of side `1` they
+cover the space, their interiors are disjoint, so that integrals outside the central cube are sums
+over them, and on each of them (and on its neighbourhood `fatCube`) the norm is comparable with the
+side. Blueprint: `blueprint/M11_Space.md`, first paragraph.
 -/
 
 @[expose] public noncomputable section
@@ -170,10 +168,8 @@ theorem exists_encard_side_le (d : ℕ) (c C : ℝ) (hc : 0 < c) :
   obtain ⟨K, hK⟩ := pow_unbounded_of_one_lt (C / c) (by norm_num : (1 : ℝ) < 3)
   refine ⟨(K + 1) * Fintype.card {m : Fin d → Fin 3 // m ≠ 1}, fun t ht ↦ ?_⟩
   set S := {q : ℕ × {m : Fin d → Fin 3 // m ≠ 1} | c * t ≤ 3 ^ q.1 ∧ (3 : ℝ) ^ q.1 ≤ C * t}
-    
   rcases S.eq_empty_or_nonempty with h | ⟨q₀, hq₀⟩
   · simp [h]
-  classical
   have hex : ∃ j : ℕ, c * t ≤ 3 ^ j := ⟨q₀.1, hq₀.1⟩
   set j₀ := Nat.find hex
   have hj₀ : c * t ≤ 3 ^ j₀ := Nat.find_spec hex
@@ -202,7 +198,6 @@ theorem centralCube_union_iUnion :
   by_cases hx : x ∈ centralCube d
   · exact Or.inl hx
   refine Or.inr (mem_iUnion.2 ?_)
-  classical
   have hex : ∃ j : ℕ, ∀ i, |x i| ≤ 3 ^ (j + 1) / 2 := by
     obtain ⟨j, hj⟩ := pow_unbounded_of_one_lt (2 * ‖x‖) (by norm_num : (1 : ℝ) < 3)
     refine ⟨j, fun i ↦ ?_⟩

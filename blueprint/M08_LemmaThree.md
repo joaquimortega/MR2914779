@@ -44,3 +44,9 @@ Notation `δ(x) = 1-|x|`.
 * NOTEBOOK: in the lower bound the paper takes for the number `N` of subdivisions the integer part of a quantity that can be
   smaller than `1`, and then there is no cube `Q''`. Here the small balls have radius `ηφ₀`, where `η ≤ 1` depends only on the
   constants of the statement.
+* The property (18), after the scaling, is a private lemma for balls of one radius indexed by a finite type, inside a cube of side
+  `s`, with a lower bound for the distances of the centres.
+* `CubeEstimate.lean` imports `Whitney.lean`, for the elementary facts on cubes.
+
+## Implementation notes (`Admissible.lean`)
+* `exists_comparable`: no separate case `R ≤ 0`; the chain uses `max R 0` and `⌊2 max(R, 0)⌋ + 1` steps.

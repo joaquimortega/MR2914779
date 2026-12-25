@@ -9,3 +9,8 @@ File `Poisson.lean`. Source: Tau Ceti `Probability/PointProcess/Poisson/{Basic,C
 * `iIndepFun_restrict`: Tau Ceti `IsPoissonRandomMeasure.iIndepFun_restrict` (check whether the index is general; otherwise `iIndepFun` is a statement on finite subsets).
 * `ae_isRegularIn`: Tau Ceti `ae_isIntegerValued`: a.s. `N ω` is integer valued (s-finite). Exhaust `D` by compacts `Kₙ ⊆ interior Kₙ₊₁` with union `D`: `Λ Kₙ < ∞` gives `N ω Kₙ < ∞` a.s. for all `n`; each compact `K ⊆ D` is in some `Kₙ`. For an integer valued measure, locally finite in `D`: atoms have integer mass, so `≥ 1` (`IsIntegerValued.one_le_apply`, `IsIntegerValued.finite_inter_positiveSingletons`, `IsPoissonRandomMeasure.ae_sigmaFinite`); in `K` there are at most `ξ(K)` of them;
   `apply_eq_zero` (null set iff no atoms): `IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons`. This field is asked for all measurable `E ⊆ ℝᵈ`, not only in `D`: read the hypotheses of the Tau Ceti lemma (s-finite, integer valued); a.s. σ-finiteness of `N ω` on `ℝᵈ` comes from the σ-finiteness of `Λ` (a countable measurable partition with `Λ(Eᵢ) < ∞`, so `N ω Eᵢ < ∞` a.s.).
+
+## Implementation notes
+* `lintegral_lintegral` is Campbell's formula of Tau Ceti (`IsPoissonRandomMeasure.intensity_eq` and `Measure.lintegral_intensity`).
+* `measure_apply_ne_zero` is proved from the law of `N E`. Tau Ceti has the void probability
+  (`IsPoissonRandomMeasure.measureReal_apply_eq_zero_eq_exp`, file `Poisson/Laplace.lean`), but that module is not compiled here.

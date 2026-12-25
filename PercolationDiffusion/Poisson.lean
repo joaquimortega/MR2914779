@@ -19,6 +19,8 @@ public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 paper uses of the process: its existence, the mean number of points, the probability that a set has
 no point, the independence of the restrictions to disjoint sets, and the fact that almost every
 realisation is locally finite and is determined by its atoms.
+The process is the one of Carroll, O'Donovan and Ortega-Cerdà, *On Lundh's percolation diffusion*,
+p. 1989. Everything is deduced from the Poisson random measures of Tau Ceti.
 Blueprint: `blueprint/M06_Poisson.md`.
 -/
 
@@ -63,11 +65,8 @@ theorem lintegral_apply (h : IsPoissonProcess P N Λ) {E : Set X} (hE : Measurab
 /-- The expected value of a sum over the points (Campbell's formula). -/
 theorem lintegral_lintegral (h : IsPoissonProcess P N Λ) {f : X → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, ∫⁻ x, f x ∂N ω ∂P = ∫⁻ x, f x ∂Λ := by
-  have hN : Measurable N := h.1
-  have hbind : P.bind N = Λ := by
-    ext E hE
-    rw [Measure.bind_apply hE hN.aemeasurable, h.lintegral_apply hE]
-  rw [← hbind, Measure.lintegral_bind hN.aemeasurable hf.aemeasurable]
+  have h' := isPoissonProcess_iff.1 h
+  rw [← h'.intensity_eq, Measure.lintegral_intensity h'.measurable.aemeasurable hf.aemeasurable]
 
 /-- The probability that a set contains a point of the process is `1 - exp (- Λ E)`. -/
 theorem measure_apply_ne_zero (h : IsPoissonProcess P N Λ) {E : Set X} (hE : MeasurableSet E)

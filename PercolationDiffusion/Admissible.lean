@@ -12,15 +12,11 @@ public import PercolationDiffusion.Whitney
 # Consequences of the assumptions (5), (6) and (7)
 
 The radius function and the intensity are comparable on a Whitney cube and on the set `Q̂` of the
-centres of the obstacles that meet it, the quantity in (7) is bounded in the whole ball, and the
-archipelago of almost every realisation is relatively closed in the ball.
+centres of the obstacles that meet it (by Harnack chains along segments), the quantity in (7) is
+bounded in the whole ball, and the archipelago of almost every realisation is relatively closed in
+the ball. These are consequences of the assumptions (5)–(7) of Carroll, O'Donovan and Ortega-Cerdà,
+*On Lundh's percolation diffusion*, used for Lemma 3 and Proposition 1.
 Blueprint: `blueprint/M08_LemmaThree.md`.
-
-## Implementation notes
-
-* The Harnack chain uses `max R 0` and `⌊2 max(R, 0)⌋ + 1` steps, so `R ≤ 0` needs no separate case.
-* The comparison with the value at `0` on a smaller closed ball is one private lemma, used for the
-  bound from (7) and for the finiteness of the intensity.
 -/
 
 @[expose] public noncomputable section
@@ -216,10 +212,10 @@ theorem isOpen_diff_archipelago (h : Admissible φ ν) {ξ : Measure (Space d)}
   have hxF : x ∉ F := by
     intro hxF
     obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hxF
-    exact hx.2 (mem_iUnion₂.2 ⟨p, ⟨hKb hp.1, hp.2⟩, hxp⟩)
+    exact hx.2 (mem_archipelago_iff.2 ⟨p, ⟨hKb hp.1, hp.2⟩, hxp⟩)
   filter_upwards [ball_mem_nhds x hr0, hF.isOpen_compl.mem_nhds hxF] with y hy hyF
   refine ⟨hV (ball_subset_closedBall hy), fun hyA ↦ ?_⟩
-  obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 hyA
+  obtain ⟨p, hp, hyp⟩ := mem_archipelago_iff.1 hyA
   have hpK : p ∈ K := hVK ⟨hp.1, y, hyp, ball_subset_closedBall hy⟩
   exact hyF (mem_iUnion₂.2 ⟨p, ⟨hpK, hp.2⟩, hyp⟩)
 

@@ -29,3 +29,7 @@ Use `R⁻¹ • cube a s = cube (R⁻¹ • a) (R⁻¹ s)` for `R > 0`.
   `≥`: `(ℝᵈ \ 𝔹) ∩ C₀` (not empty for `d ≥ 5`): there `|x| ≥ 1`, `φ^mν ≤ Cφ(0)^mν(0) ≤ C'·`(the term of one cube with `j = 0`).
 * **`percolation_in_space`**: by `avoidableInSpace_iff`, a.s. `Avoidable ⟺ W(A_𝒫,∞) < ∞`. `tsum_mul_capacity_zero_one` with `w_q = s_q^(2-d)` (`w_qcap Q_q ≤ d^((d-2)/2)`; the index set is countable infinite: transport to `ℕ` by a bijection): probability `0` or `1`, and `1` iff `𝔼W < ∞` iff the integral (23) is finite.
 * **`percolation_in_space_radial`**: polar coordinates: `∫_{|x|≥1}(φ₀(|x|)/|x|)^mc dx = cdσ_d∫_1^∞φ₀(r)^mr^(2-d)r^(d-1)dr = cdσ_d∫_1^∞rφ₀^m dr`.
+
+## Implementation notes (`SpaceCubes.lean`)
+* The central cube `centralCube d` is closed. So `centralCube_union_iUnion` says that it and the cubes `Q_q` cover `ℝᵈ`, and
+  `lintegral_compl_centralCube` integrates over the complement of the closed cube (the boundary is a null set).

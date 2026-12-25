@@ -6,14 +6,18 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PercolationDiffusion.RandomCapacity
+public import PercolationDiffusion.Whitney
 
 /-!
 # The expected capacity of the obstacles in a cube
 
-The two halves of the proof of Lemma 3, for a cube `Q` of side `s` and constants that bound the
+The two halves of the proof of Lemma 3 of Carroll, O'Donovan and Ortega-Cerdà, *On Lundh's
+percolation diffusion*, pp. 1993–1995, for a cube `Q` of side `s` and constants that bound the
 variation of `φ` and `ν` near the cube. They are stated without the unit ball, so that they can be
-used also in Section 5. Blueprint: `blueprint/M08_LemmaThree.md`.
-
+used also in Section 5. The upper bound compares the capacity with the sum over the balls and takes
+expectations. The lower bound divides `Q` into small cubes, takes a point of the process in each of
+those that are occupied, and applies the property (18) to the balls around these points.
+Blueprint: `blueprint/M08_LemmaThree.md`.
 -/
 
 @[expose] public noncomputable section
@@ -50,22 +54,6 @@ theorem lintegral_capacity_le (hd : 3 ≤ d) (hD : IsOpen D) (hφ : Measurable �
 /-- The corner of the subcube `Q''` with index `j` in the subdivision of `cube b s`. -/
 private def subcubeCorner {n : ℕ} (b : Space d) (s : ℝ) (j : Fin d → Fin n) : Space d :=
   WithLp.toLp 2 fun i ↦ (b i + s / n * ((j i : ℝ) + 3 / 8) : ℝ)
-
-private theorem isClosed_cube (a : Space d) (ℓ : ℝ) : IsClosed (cube a ℓ) := by
-  have h : cube a ℓ = ⋂ i, (fun x : Space d ↦ x i) ⁻¹' Icc (a i) (a i + ℓ) := by
-    ext x
-    simp [cube]
-  rw [h]
-  exact isClosed_iInter fun i ↦ isClosed_Icc.preimage (PiLp.continuous_apply 2 _ i)
-
-private theorem volume_cube (a : Space d) {ℓ : ℝ} (hℓ : 0 ≤ ℓ) :
-    volume (cube a ℓ) = ENNReal.ofReal (ℓ ^ d) := by
-  have h : cube a ℓ = WithLp.ofLp ⁻¹' Icc (fun i ↦ a i) fun i ↦ a i + ℓ := by
-    ext x
-    simp [cube, Pi.le_def, forall_and]
-  rw [h, (PiLp.volume_preserving_ofLp (Fin d)).measure_preimage
-    measurableSet_Icc.nullMeasurableSet, Real.volume_Icc_pi]
-  simp [ENNReal.ofReal_pow hℓ]
 
 /-- A ball of radius `ρ ≤ s / (4 n)` with centre in the subcube `Q''` lies in `cube b s`. -/
 private theorem closedBall_subset_cube {n : ℕ} (hn : 0 < n) {b p : Space d} {s ρ : ℝ} (hs : 0 < s)
@@ -130,17 +118,9 @@ private theorem small_radius (hd : 3 ≤ d) {n : ℕ} (hn : 0 < n) {t κ σ : �
       rw [← div_pow, div_div]
     rw [e, le_div_iff₀ (by positivity), mul_comm]
     exact h4
-  · rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) hd0]
-    have e1 : (σ ^ (-(1 / d : ℝ))) ^ d = σ⁻¹ := by
-      rw [one_div, Real.rpow_neg hσ.le, inv_pow, Real.rpow_inv_natCast_pow hσ.le hd0]
-    have e2 : (t ^ (1 - 2 / d : ℝ)) ^ d = t ^ (d - 2) := by
-      have : (1 - 2 / d : ℝ) * d = ((d - 2 : ℕ) : ℝ) := by
-        rw [Nat.cast_sub (by omega)]
-        field_simp
-        norm_num
-      rw [← Real.rpow_natCast, ← Real.rpow_mul ht.le, this, Real.rpow_natCast]
-    rw [mul_pow, e1, e2, div_pow, one_pow, mul_pow (4 * √(d : ℝ)), inv_mul_eq_div,
-      div_le_iff₀ hσ]
+  · rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) hd0,
+      rpow_neg_inv_mul_rpow_one_sub_pow (by omega) hσ.le ht.le, div_pow, one_pow,
+      mul_pow (4 * √(d : ℝ)), inv_mul_eq_div, div_le_iff₀ hσ]
     have h5 := h.trans h2
     rw [le_div_iff₀ (by positivity)] at h5
     rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)]
@@ -149,6 +129,88 @@ private theorem small_radius (hd : 3 ≤ d) {n : ℕ} (hn : 0 < n) {t κ σ : �
       _ ≤ σ := h5
   · rw [← pow_le_pow_iff_left₀ ht.le (by positivity) hm]
     exact (le_mul_of_one_le_left (pow_nonneg ht.le _) (one_le_pow₀ hn1)).trans (h.trans h3)
+
+/-- The property (18) after a scaling: balls of the same radius `ρ` in a cube of side `s` whose
+centres are far apart, on the scale `s`, have capacity at least `c ρ^(d-2)` times their number. -/
+private theorem exists_mul_card_le_capacity_iUnion_ball (hd : 3 ≤ d) :
+    ∃ c : ℝ≥0, 0 < c ∧ ∀ (ι : Type) [Fintype ι] (p : ι → Space d) (b : Space d) (s ρ r : ℝ),
+      0 < s → 0 < ρ → (∀ j, closedBall (p j) ρ ⊆ cube b s) →
+      ρ / s ≤ 1 / √(volume.real (ball (0 : Space d) 1) * 2 ^ d) →
+      volume.real (ball (0 : Space d) 1) ^ (-(1 / d : ℝ)) * (ρ / s) ^ (1 - 2 / d : ℝ) ≤ r →
+      Pairwise (fun j k ↦ 2 * (√d * s) * r ≤ dist (p j) (p k)) →
+      c * ENNReal.ofReal (ρ ^ (d - 2)) * Fintype.card ι ≤ capacity (⋃ j, ball (p j) ρ) := by
+  obtain ⟨c, hc, h18⟩ := exists_mul_tsum_le_capacity_iUnion_ball hd
+  refine ⟨c, hc, fun ι _ p b s ρ r hs hρ hball h3 h2 hsep ↦ ?_⟩
+  set σ := volume.real (ball (0 : Space d) 1)
+  have hσ : 0 < σ := TauCeti.volume_real_unitBall_pos d
+  have hd0 : d ≠ 0 := by omega
+  have hsd : 0 < √(d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast Nat.pos_of_ne_zero hd0)
+  have hsd1 : 1 ≤ √(d : ℝ) := Real.one_le_sqrt.2 (by exact_mod_cast Nat.pos_of_ne_zero hd0)
+  set α : ℝ := (√d * s)⁻¹ with hαdef
+  have hα : 0 < α := inv_pos.2 (mul_pos hsd hs)
+  have hαρ : α * ρ = ρ / s / √d := by
+    rw [hαdef]
+    field_simp
+  have hαρt : α * ρ ≤ ρ / s := hαρ ▸ div_le_self (div_pos hρ hs).le hsd1
+  have hαρ0 : 0 < α * ρ := mul_pos hα hρ
+  let e := Fintype.equivFin ι
+  set m := Fintype.card ι
+  let y : ℕ → Space d := fun i ↦ if h : i < m then α • p (e.symm ⟨i, h⟩) else 0
+  have hy (i : ℕ) (hi : i < m) : y i = α • p (e.symm ⟨i, hi⟩) := dite_eq_left hi
+  have hsmul (q : Space d) : ball (α • q) (α * ρ) = α • ball q ρ := by
+    rw [_root_.smul_ball hα.ne', Real.norm_of_nonneg hα.le]
+  have h := h18 y (fun _ ↦ α * ρ) (Iio m) (α • cubeCenter b s) (fun _ _ ↦ hαρ0) ?_
+    (fun _ _ ↦ hαρt.trans h3) ?_
+  rotate_left
+  · intro i hi
+    rw [hy i hi, hsmul]
+    rintro _ ⟨x, hx, rfl⟩
+    have hxQ : x ∈ cube b s := hball _ (ball_subset_closedBall hx)
+    have hcen : dist x (cubeCenter b s) ≤ √d * (s / 2) := by
+      refine dist_le_sqrt_mul_of_forall_abs_le (by positivity) fun k ↦ ?_
+      have hk : (cubeCenter b s) k = b k + s / 2 := rfl
+      rw [hk, abs_le]
+      constructor <;> linarith [(hxQ k).1, (hxQ k).2]
+    rw [mem_ball, dist_smul₀, Real.norm_of_nonneg hα.le]
+    refine (mul_le_mul_of_nonneg_left hcen hα.le).trans_lt ?_
+    have : α * (√d * (s / 2)) = 1 / 2 := by
+      rw [hαdef]
+      field_simp
+    rw [this]
+    norm_num
+  · intro i hi k hk hik
+    have hr : σ ^ (-(1 / d : ℝ)) * (α * ρ) ^ (1 - 2 / d : ℝ) ≤ r := by
+      refine le_trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hαρ0.le hαρt ?_)
+        (Real.rpow_nonneg hσ.le _)) h2
+      rw [sub_nonneg, div_le_one (by exact_mod_cast Nat.pos_of_ne_zero hd0)]
+      exact_mod_cast (by omega : 2 ≤ d)
+    refine ball_disjoint_ball ((add_le_add hr hr).trans ?_)
+    have hne : e.symm ⟨i, hi⟩ ≠ e.symm ⟨k, hk⟩ := fun h ↦
+      hik (Fin.mk.inj_iff.1 (e.symm.injective h))
+    rw [hy i hi, hy k hk, dist_smul₀, Real.norm_of_nonneg hα.le]
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left (hsep hne) hα.le)
+    rw [hαdef]
+    field_simp
+    ring
+  have hUy : ⋃ i ∈ Iio m, ball (y i) (α * ρ) = α • ⋃ j, ball (p j) ρ := by
+    rw [smul_set_iUnion]
+    apply subset_antisymm
+    · refine iUnion₂_subset fun i hi ↦ ?_
+      rw [hy i hi, hsmul]
+      exact subset_iUnion (fun j : ι ↦ α • ball (p j) ρ) _
+    · refine iUnion_subset fun j ↦ ?_
+      refine subset_iUnion₂_of_subset (e j : ℕ) (e j).isLt ?_
+      rw [hy _ (e j).isLt, hsmul]
+      simp
+  have hsum : ∑' i : Iio m, capacity (ball (y i) (α * ρ)) =
+      m * ENNReal.ofReal ((α * ρ) ^ (d - 2)) := by
+    simp_rw [capacity_ball hd hαρ0.le]
+    rw [ENNReal.tsum_const, ENat.card_eq_coe_fintype_card]
+    simp
+  rw [hUy, hsum, capacity_smul hα, mul_pow, ENNReal.ofReal_mul (pow_nonneg hα.le _)] at h
+  refine (ENNReal.mul_le_mul_iff_right (a := ENNReal.ofReal (α ^ (d - 2)))
+    (ENNReal.ofReal_pos.2 (pow_pos hα _)).ne' ENNReal.ofReal_ne_top).1 (le_trans (le_of_eq ?_) h)
+  ring
 
 /-- The deterministic part of the lower bound. The cube `Q` of side `s` is divided into `n^d` cubes
 of side `s / n`, and `Q''` runs over the concentric cubes of side `s / (4n)`. If all the balls with
@@ -163,13 +225,9 @@ theorem exists_mul_card_le_capacity (hd : 3 ≤ d) :
         (∀ j ∈ J, ∃ p ∈ cube (WithLp.toLp 2 fun i ↦ (b i + s / n * ((j i : ℝ) + 3 / 8) : ℝ))
           (s / (4 * n)), ξ {p} ≠ 0) →
         c * ENNReal.ofReal (ρ ^ (d - 2)) * J.card ≤ capacity (archipelago D φ ξ ∩ cube b s) := by
-  obtain ⟨c, hc, h18⟩ := exists_mul_tsum_le_capacity_iUnion_ball hd
+  obtain ⟨c, hc, h18⟩ := exists_mul_card_le_capacity_iUnion_ball hd
   set σ := volume.real (ball (0 : Space d) 1)
-  have hσ : 0 < σ :=
-    ENNReal.toReal_pos (measure_ball_pos volume _ one_pos).ne' measure_ball_lt_top.ne
-  have hd0 : d ≠ 0 := by omega
-  have hsd : 0 < √(d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast Nat.pos_of_ne_zero hd0)
-  have hsd1 : 1 ≤ √(d : ℝ) := Real.one_le_sqrt.2 (by exact_mod_cast Nat.pos_of_ne_zero hd0)
+  have hσ : 0 < σ := TauCeti.volume_real_unitBall_pos d
   set κ : ℝ := min (min ((1 / 4) ^ (d - 2)) (σ / (4 * √d) ^ d))
     ((1 / √(σ * 2 ^ d)) ^ (d - 2))
   have hκ : 0 < κ := lt_min (lt_min (by positivity) (by positivity)) (by positivity)
@@ -190,89 +248,156 @@ theorem exists_mul_card_le_capacity (hd : 3 ≤ d) :
   have hpQ' (j : J) : p j ∈ cube (subcubeCorner b s j.val) (s / (4 * n)) := hpQ j
   have hball (j : J) : closedBall (p j) ρ ⊆ cube b s :=
     closedBall_subset_cube hn hs (hpQ' j) hρs
-  set U := ⋃ j : J, ball (p j) ρ with hU
-  have hUsub : U ⊆ archipelago D φ ξ ∩ cube b s := by
+  have hUsub : ⋃ j : J, ball (p j) ρ ⊆ archipelago D φ ξ ∩ cube b s := by
     refine iUnion_subset fun j x hx ↦ ?_
     have hpb : p j ∈ cube b s := hball j (mem_closedBall_self hρ.le)
-    refine ⟨?_, hball j (ball_subset_closedBall hx)⟩
-    simp only [archipelago, mem_iUnion, exists_prop]
-    exact ⟨p j, ⟨hD hpb, hpξ j⟩, closedBall_subset_closedBall (hφ _ hpb)
-      (ball_subset_closedBall hx)⟩
-  refine le_trans ?_ (capacity_mono hUsub)
-  -- scaling
-  set α : ℝ := (√d * s)⁻¹ with hαdef
-  have hα : 0 < α := inv_pos.2 (mul_pos hsd hs)
-  have hαρ : α * ρ = ρ / s / √d := by
-    rw [hαdef]
-    field_simp
-  have hαρt : α * ρ ≤ ρ / s := hαρ ▸ div_le_self (div_pos hρ hs).le hsd1
-  have hαρ0 : 0 < α * ρ := mul_pos hα hρ
-  let e := J.equivFin
-  let y : ℕ → Space d := fun i ↦ if h : i < J.card then α • p (e.symm ⟨i, h⟩) else 0
-  have hy (i : ℕ) (hi : i < J.card) : y i = α • p (e.symm ⟨i, hi⟩) := dite_eq_left hi
-  let z : Space d := α • WithLp.toLp 2 fun i ↦ (b i + s / 2 : ℝ)
-  have hsmul (q : Space d) : ball (α • q) (α * ρ) = α • ball q ρ := by
-    rw [_root_.smul_ball hα.ne', Real.norm_of_nonneg hα.le]
-  have h := h18 y (fun _ ↦ α * ρ) (Iio J.card) z (fun _ _ ↦ hαρ0) ?_
-    (fun _ _ ↦ hαρt.trans h3) ?_
-  rotate_left
-  · intro i hi
-    rw [hy i hi, hsmul]
-    rintro _ ⟨x, hx, rfl⟩
-    have hxQ : x ∈ cube b s := hball _ (ball_subset_closedBall hx)
-    have hcen : ‖x - WithLp.toLp 2 fun i ↦ (b i + s / 2 : ℝ)‖ ≤ √d * (s / 2) := by
-      have e : √d * (s / 2) = √(d * (s / 2) ^ 2) := by
-        rw [Real.sqrt_mul (Nat.cast_nonneg d), Real.sqrt_sq (by positivity)]
-      rw [EuclideanSpace.norm_eq, e]
-      refine Real.sqrt_le_sqrt ?_
-      refine (Finset.sum_le_card_nsmul _ _ ((s / 2) ^ 2) fun k _ ↦ ?_).trans_eq (by simp)
-      rw [Real.norm_eq_abs, sq_abs]
-      refine sq_le_sq' ?_ ?_ <;>
-      · simp only [PiLp.sub_apply]
-        linarith [(hxQ k).1, (hxQ k).2]
-    rw [mem_ball, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_of_nonneg hα.le]
-    refine (mul_le_mul_of_nonneg_left hcen hα.le).trans_lt ?_
-    have : α * (√d * (s / 2)) = 1 / 2 := by
-      rw [hαdef]
-      field_simp
-    rw [this]
-    norm_num
-  · intro i hi k hk hik
-    have hr : σ ^ (-(1 / d : ℝ)) * (α * ρ) ^ (1 - 2 / d : ℝ) ≤ 1 / (4 * √d * n) := by
-      refine le_trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hαρ0.le hαρt ?_)
-        (Real.rpow_nonneg hσ.le _)) h2
-      rw [sub_nonneg, div_le_one (by exact_mod_cast Nat.pos_of_ne_zero hd0)]
-      exact_mod_cast (by omega : 2 ≤ d)
-    refine ball_disjoint_ball ((add_le_add hr hr).trans ?_)
-    have hne : (e.symm ⟨i, hi⟩).val ≠ (e.symm ⟨k, hk⟩).val := fun h ↦
-      hik (Fin.mk.inj_iff.1 (e.symm.injective (Subtype.ext h)))
-    have hdist := le_dist_of_mem_subcube hn hs (hpQ' _) (hpQ' _) hne
-    rw [hy i hi, hy k hk, dist_smul₀, Real.norm_of_nonneg hα.le]
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left hdist hα.le)
-    have e1 : α * (3 * s / (4 * n)) = 3 * (1 / (4 * √d * n)) := by
-      rw [hαdef]
-      field_simp
-    have e0 : 0 ≤ 1 / (4 * √d * n) := by positivity
+    exact ⟨mem_archipelago_iff.2 ⟨p j, ⟨hD hpb, hpξ j⟩, closedBall_subset_closedBall (hφ _ hpb)
+      (ball_subset_closedBall hx)⟩, hball j (ball_subset_closedBall hx)⟩
+  have hsep : Pairwise fun j k : J ↦
+      2 * (√d * s) * (1 / (4 * √d * n)) ≤ dist (p j) (p k) := by
+    intro j k hjk
+    have hdist := le_dist_of_mem_subcube hn hs (hpQ' j) (hpQ' k) (Subtype.coe_injective.ne hjk)
+    have e1 : 2 * (√d * s) * (1 / (4 * √d * n)) = 2 * (s / (4 * n)) := by field_simp
+    have e2 : 3 * s / (4 * n) = 3 * (s / (4 * n)) := by ring
+    linarith [show 0 ≤ s / (4 * n) by positivity]
+  have h := h18 J p b s ρ _ hs hρ hball h3 h2 hsep
+  rw [Fintype.card_coe] at h
+  exact h.trans (capacity_mono hUsub)
+
+/-- The intensity of a measurable subset of `D` is the integral of the density. -/
+private theorem intensity_apply_of_subset {E : Set (Space d)} (hE : MeasurableSet E)
+    (hED : E ⊆ D) : intensity D ν E = ∫⁻ p in E, ENNReal.ofReal (ν p) := by
+  rw [intensity, withDensity_apply _ hE, Measure.restrict_restrict hE, inter_eq_left.2 hED]
+
+private theorem intensity_le_mul_volume {E : Set (Space d)} (hE : MeasurableSet E) (hED : E ⊆ D)
+    {c : ℝ} (h : ∀ p ∈ E, ν p ≤ c) : intensity D ν E ≤ ENNReal.ofReal c * volume E := by
+  rw [intensity_apply_of_subset hE hED, ← setLIntegral_const]
+  exact setLIntegral_mono' hE fun p hp ↦ ENNReal.ofReal_le_ofReal (h p hp)
+
+private theorem mul_volume_le_intensity {E : Set (Space d)} (hE : MeasurableSet E) (hED : E ⊆ D)
+    {c : ℝ} (h : ∀ p ∈ E, c ≤ ν p) : ENNReal.ofReal c * volume E ≤ intensity D ν E := by
+  rw [intensity_apply_of_subset hE hED, ← setLIntegral_const]
+  exact setLIntegral_mono' hE fun p hp ↦ ENNReal.ofReal_le_ofReal (h p hp)
+
+/-- The integer part of `X^(1/d)` is at least half of `X^(1/d)` if `X ≥ 1`. -/
+private theorem exists_nat_pow_le_and_le_two_mul_pow {X : ℝ} (hX : 1 ≤ X) (hd : d ≠ 0) :
+    ∃ n : ℕ, 0 < n ∧ (n : ℝ) ^ d ≤ X ∧ X ≤ (2 * n : ℝ) ^ d := by
+  have hX0 : 0 ≤ X := zero_le_one.trans hX
+  set n := ⌊X ^ ((d : ℝ)⁻¹)⌋₊ with hndef
+  have hn : 0 < n := Nat.floor_pos.2 (Real.one_le_rpow hX (by positivity))
+  have h : X ^ ((d : ℝ)⁻¹) ≤ 2 * n := by
+    have h1 := Nat.lt_floor_add_one (X ^ ((d : ℝ)⁻¹))
+    rw [← hndef] at h1
+    have h2 : (1 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  have hUy : ⋃ i ∈ Iio J.card, ball (y i) (α * ρ) = α • U := by
-    rw [hU, smul_set_iUnion]
-    apply subset_antisymm
-    · refine iUnion₂_subset fun i hi ↦ ?_
-      rw [hy i hi, hsmul]
-      exact subset_iUnion (fun j : J ↦ α • ball (p j) ρ) _
-    · refine iUnion_subset fun j ↦ ?_
-      refine subset_iUnion₂_of_subset (e j : ℕ) (e j).isLt ?_
-      rw [hy _ (e j).isLt, hsmul]
-      simp
-  have hsum : ∑' i : Iio J.card, capacity (ball (y i) (α * ρ)) =
-      J.card * ENNReal.ofReal ((α * ρ) ^ (d - 2)) := by
-    simp_rw [capacity_ball hd hαρ0.le]
-    rw [ENNReal.tsum_const, ENat.card_eq_coe_fintype_card]
-    simp
-  rw [hUy, hsum, capacity_smul hα, mul_pow, ENNReal.ofReal_mul (pow_nonneg hα.le _)] at h
-  refine (ENNReal.mul_le_mul_iff_right (a := ENNReal.ofReal (α ^ (d - 2)))
-    (ENNReal.ofReal_pos.2 (pow_pos hα _)).ne' ENNReal.ofReal_ne_top).1 (le_trans (le_of_eq ?_) h)
-  ring
+  refine ⟨n, hn, ?_, ?_⟩
+  · exact (pow_le_pow_left₀ (Nat.cast_nonneg _) (Nat.floor_le (Real.rpow_nonneg hX0 _)) d).trans_eq
+      (Real.rpow_inv_natCast_pow hX0 hd)
+  · exact (Real.rpow_inv_natCast_pow hX0 hd).symm.trans_le
+      (pow_le_pow_left₀ (Real.rpow_nonneg hX0 _) h d)
+
+/-- The bound for the mean number of points of a small cube: `C ν₀ (s / (4n))^d` is bounded if the
+number `n` of subdivisions is large in comparison with `s / ρ`. -/
+private theorem mul_pow_div_le (hd : 3 ≤ d) {n : ℕ} (hn : 0 < n) {s ρ φ₀ ν₀ κ C M : ℝ}
+    (hρ : 0 < ρ) (hρφ : ρ ≤ φ₀) (hν₀ : 0 ≤ ν₀) (hκ : 0 < κ) (hC : 0 ≤ C)
+    (hM0 : s ^ 2 * φ₀ ^ (d - 2) * ν₀ ≤ M) (hXn : κ * (s / ρ) ^ (d - 2) ≤ (2 * n : ℝ) ^ d) :
+    C * ν₀ * (s / (4 * n)) ^ d ≤ C * M / κ := by
+  have h1 : κ * s ^ (d - 2) ≤ (2 * n : ℝ) ^ d * ρ ^ (d - 2) := by
+    have := mul_le_mul_of_nonneg_right hXn (pow_nonneg hρ.le (d - 2))
+    rwa [mul_assoc, ← mul_pow, div_mul_cancel₀ _ hρ.ne'] at this
+  have h2 : κ * (s / (4 * n)) ^ d ≤ s ^ 2 * ρ ^ (d - 2) := by
+    have hsd : s ^ d = s ^ 2 * s ^ (d - 2) := by
+      rw [← pow_add]
+      congr 1
+      omega
+    have h4 : (2 * n : ℝ) ^ d ≤ (4 * n : ℝ) ^ d :=
+      pow_le_pow_left₀ (by positivity)
+        (mul_le_mul_of_nonneg_right (by norm_num) (Nat.cast_nonneg n)) d
+    rw [div_pow, ← mul_div_assoc, div_le_iff₀ (by positivity), hsd]
+    calc κ * (s ^ 2 * s ^ (d - 2)) = s ^ 2 * (κ * s ^ (d - 2)) := by ring
+      _ ≤ s ^ 2 * ((4 * n : ℝ) ^ d * ρ ^ (d - 2)) :=
+          mul_le_mul_of_nonneg_left
+            (h1.trans (mul_le_mul_of_nonneg_right h4 (pow_nonneg hρ.le _))) (sq_nonneg s)
+      _ = _ := by ring
+  rw [le_div_iff₀ hκ]
+  calc C * ν₀ * (s / (4 * n)) ^ d * κ = C * ν₀ * (κ * (s / (4 * n)) ^ d) := by ring
+    _ ≤ C * ν₀ * (s ^ 2 * φ₀ ^ (d - 2)) :=
+        mul_le_mul_of_nonneg_left (h2.trans (mul_le_mul_of_nonneg_left
+          (pow_le_pow_left₀ hρ.le hρφ _) (sq_nonneg s))) (mul_nonneg hC hν₀)
+    _ = C * (s ^ 2 * φ₀ ^ (d - 2) * ν₀) := by ring
+    _ ≤ C * M := mul_le_mul_of_nonneg_left hM0 hC
+
+/-- A set whose mean number of points `u` satisfies `m ≤ u ≤ M` contains a point of the process with
+probability at least `m / (1 + M)`. -/
+private theorem ofReal_div_le_measure_apply_ne_zero {Λ : Measure (Space d)}
+    (hN : IsPoissonProcess P N Λ) {E : Set (Space d)} (hE : MeasurableSet E) {m t M : ℝ}
+    (ht : 0 ≤ t) (htM : t ≤ M) (hlow : ENNReal.ofReal m ≤ Λ E)
+    (hup : Λ E ≤ ENNReal.ofReal t) :
+    ENNReal.ofReal (m / (1 + M)) ≤ P {ω | N ω E ≠ 0} := by
+  have htop : Λ E ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hup
+  rw [hN.measure_apply_ne_zero hE htop]
+  refine ENNReal.ofReal_le_ofReal ?_
+  set u := (Λ E).toReal
+  have hu0 : 0 ≤ u := ENNReal.toReal_nonneg
+  have huM : u ≤ M := (ENNReal.toReal_le_of_le_ofReal ht hup).trans htM
+  have hmu : m ≤ u := (ENNReal.ofReal_le_iff_le_toReal htop).1 hlow
+  have hexp : Real.exp (-u) ≤ (1 + u)⁻¹ := by
+    rw [Real.exp_neg]
+    exact inv_anti₀ (by positivity) (by linarith [Real.add_one_le_exp u])
+  calc m / (1 + M) ≤ u / (1 + u) := div_le_div₀ hu0 hmu (by positivity) (by linarith)
+    _ = 1 - (1 + u)⁻¹ := by
+        field_simp
+        ring
+    _ ≤ 1 - Real.exp (-u) := by linarith
+
+/-- If a functional of regular realisations is at least `w` times the number of the sets `Eⱼ` that
+contain a point, then its expectation is at least `w ∑ⱼ P(N Eⱼ ≠ 0)`. -/
+private theorem mul_sum_measure_le_lintegral {Λ : Measure (Space d)} [SigmaFinite Λ]
+    (hN : IsPoissonProcess P N Λ) (hD : IsOpen D) (hΛ : ∀ K ⊆ D, IsCompact K → Λ K < ∞)
+    {ι : Type*} [Fintype ι] {E : ι → Set (Space d)} (hE : ∀ j, MeasurableSet (E j)) {w : ℝ≥0∞}
+    {f : Measure (Space d) → ℝ≥0∞}
+    (hf : ∀ ξ, IsRegularIn D ξ → ∀ J : Finset ι, (∀ j ∈ J, ∃ p ∈ E j, ξ {p} ≠ 0) →
+      w * J.card ≤ f ξ) :
+    w * ∑ j, P {ω | N ω (E j) ≠ 0} ≤ ∫⁻ ω, f (N ω) ∂P := by
+  classical
+  have hNm (j) : MeasurableSet {ω | N ω (E j) ≠ 0} :=
+    ((Measure.measurable_coe (hE j)).comp hN.1) (measurableSet_singleton (0 : ℝ≥0∞)).compl
+  have hsum : ∑ j, P {ω | N ω (E j) ≠ 0} =
+      ∫⁻ ω, ∑ j, {ω | N ω (E j) ≠ 0}.indicator 1 ω ∂P := by
+    rw [lintegral_finsetSum _ fun j _ ↦ measurable_one.indicator (hNm j)]
+    simp_rw [lintegral_indicator_one (hNm _)]
+  rw [hsum, ← lintegral_const_mul _
+    (Finset.measurable_fun_sum _ fun j _ ↦ measurable_one.indicator (hNm j))]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hN.ae_isRegularIn hD hΛ] with ω hω
+  refine le_trans (le_of_eq ?_) (hf (N ω) hω {j | N ω (E j) ≠ 0} fun j hj ↦ ?_)
+  · rw [Finset.card_filter, Nat.cast_sum]
+    refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
+    by_cases hj : N ω (E j) = 0 <;> simp [hj]
+  · by_contra! h
+    exact (Finset.mem_filter.1 hj).2 (hω.apply_eq_zero _ (hE j) h)
+
+/-- The factor `η` by which the radius of the small balls is reduced, so that at least one small
+cube fits. -/
+private theorem exists_radius_factor (hd : 3 ≤ d) {B κ : ℝ} (hB : 0 < B) (hκ : 0 < κ) :
+    ∃ η : ℝ, 0 < η ∧ η ≤ 1 ∧ ∀ s φ₀ : ℝ, 0 < φ₀ → φ₀ ≤ B * s →
+      1 ≤ κ * (s / (η * φ₀)) ^ (d - 2) := by
+  have hm : d - 2 ≠ 0 := by omega
+  set η : ℝ := min 1 (κ ^ (((d - 2 : ℕ) : ℝ)⁻¹) / B)
+  have hη : 0 < η := lt_min one_pos (div_pos (Real.rpow_pos_of_pos hκ _) hB)
+  have hηB : (η * B) ^ (d - 2) ≤ κ := by
+    have h : η * B ≤ κ ^ (((d - 2 : ℕ) : ℝ)⁻¹) := (le_div_iff₀ hB).1 (min_le_right _ _)
+    exact (pow_le_pow_left₀ (mul_nonneg hη.le hB.le) h _).trans_eq
+      (Real.rpow_inv_natCast_pow hκ.le hm)
+  refine ⟨η, hη, min_le_left _ _, fun s φ₀ hφ₀ hφB ↦ ?_⟩
+  have hs : 0 < s := pos_of_mul_pos_right (hφ₀.trans_le hφB) hB.le
+  have hρ : 0 < η * φ₀ := mul_pos hη hφ₀
+  have h : η * φ₀ ≤ η * B * s := (mul_le_mul_of_nonneg_left hφB hη.le).trans_eq (by ring)
+  have h' : (η * φ₀) ^ (d - 2) ≤ κ * s ^ (d - 2) := by
+    refine (pow_le_pow_left₀ hρ.le h _).trans ?_
+    rw [mul_pow]
+    exact mul_le_mul_of_nonneg_right hηB (pow_nonneg hs.le _)
+  rwa [div_pow, ← mul_div_assoc, one_le_div (pow_pos hρ _)]
 
 /-- **The lower bound of Lemma 3.** The constant `c` depends only on the dimension, on the bound `C`
 for the variation of `ν` in the cube, on the bound `B` for `φ / s` and on the bound `M` for
@@ -289,149 +414,52 @@ theorem exists_mul_le_lintegral_capacity (hd : 3 ≤ d) (B C M : ℝ) (hB : 0 < 
           ∫⁻ ω, capacity (archipelago D φ (N ω) ∩ cube b s) ∂P := by
   obtain ⟨c₀, κ, hc₀, hκ, hdet⟩ := exists_mul_card_le_capacity hd
   have hd0 : d ≠ 0 := by omega
-  have hm : d - 2 ≠ 0 := by omega
   have hκ' : (0 : ℝ) < κ := hκ
-  set η : ℝ := min 1 ((κ : ℝ) ^ (((d - 2 : ℕ) : ℝ)⁻¹) / B)
-  have hη : 0 < η := lt_min one_pos (div_pos (Real.rpow_pos_of_pos hκ' _) hB)
-  have hη1 : η ≤ 1 := min_le_left _ _
-  have hηB : (η * B) ^ (d - 2) ≤ κ := by
-    have h : η * B ≤ (κ : ℝ) ^ (((d - 2 : ℕ) : ℝ)⁻¹) := (le_div_iff₀ hB).1 (min_le_right _ _)
-    exact (pow_le_pow_left₀ (mul_nonneg hη.le hB.le) h _).trans_eq
-      (Real.rpow_inv_natCast_pow hκ'.le hm)
-  set M' : ℝ := C * M / κ with hM'def
+  obtain ⟨η, hη, hη1, hXle⟩ := exists_radius_factor hd hB hκ'
+  set M' : ℝ := C * M / κ
   have hM' : 0 < M' := div_pos (mul_pos hC hM) hκ'
   set k : ℝ := η ^ (d - 2) / (4 ^ d * (1 + M') * C) with hkdef
   have hk : 0 < k := by positivity
   refine ⟨c₀ * k.toNNReal, mul_pos hc₀ (Real.toNNReal_pos.2 hk), ?_⟩
   intro D φ ν b s φ₀ ν₀ hD hfin hs hQD hφ₀ hν₀ hφB hM0 hφ hνl hνu Ω _ P N hN
-  -- the mean measure of measurable subsets of the cube
-  have hint (E : Set (Space d)) (hE : MeasurableSet E) (hEQ : E ⊆ cube b s) :
-      intensity D ν E = ∫⁻ p in E, ENNReal.ofReal (ν p) := by
-    unfold intensity
-    rw [withDensity_apply _ hE, Measure.restrict_restrict hE,
-      inter_eq_left.2 (hEQ.trans hQD)]
-  have hup (E : Set (Space d)) (hE : MeasurableSet E) (hEQ : E ⊆ cube b s) :
-      intensity D ν E ≤ ENNReal.ofReal (C * ν₀) * volume E := by
-    rw [hint E hE hEQ, ← setLIntegral_const]
-    exact setLIntegral_mono' hE fun p hp ↦ ENNReal.ofReal_le_ofReal (hνu p (hEQ hp))
-  have hlow (E : Set (Space d)) (hE : MeasurableSet E) (hEQ : E ⊆ cube b s) :
-      ENNReal.ofReal ν₀ * volume E ≤ intensity D ν E := by
-    rw [hint E hE hEQ, ← setLIntegral_const]
-    exact setLIntegral_mono' hE fun p hp ↦ ENNReal.ofReal_le_ofReal (hνl p (hEQ hp))
-  have hQm : MeasurableSet (cube b s) := (isClosed_cube b s).measurableSet
+  have hQm : MeasurableSet (cube b s) := (isCompact_cube b s).measurableSet
   have hQ : intensity D ν (cube b s) ≤ ENNReal.ofReal (C * ν₀ * s ^ d) := by
-    refine (hup _ hQm subset_rfl).trans_eq ?_
-    rw [volume_cube b hs.le, ← ENNReal.ofReal_mul (mul_nonneg hC.le hν₀)]
+    refine (intensity_le_mul_volume hQm hQD hνu).trans_eq ?_
+    rw [volume_cube hs.le, ← ENNReal.ofReal_mul (mul_nonneg hC.le hν₀)]
   -- the radius of the small balls and the number of subcubes
   set ρ := η * φ₀ with hρdef
   have hρ : 0 < ρ := mul_pos hη hφ₀
   have hρφ : ρ ≤ φ₀ := mul_le_of_le_one_left hφ₀.le hη1
   set X : ℝ := κ * (s / ρ) ^ (d - 2) with hXdef
-  have hX : 1 ≤ X := by
-    have h : ρ ≤ η * B * s :=
-      (mul_le_mul_of_nonneg_left hφB hη.le).trans_eq (by ring)
-    have h' : ρ ^ (d - 2) ≤ κ * s ^ (d - 2) := by
-      refine (pow_le_pow_left₀ hρ.le h _).trans ?_
-      rw [mul_pow]
-      exact mul_le_mul_of_nonneg_right hηB (pow_nonneg hs.le _)
-    rw [hXdef, div_pow, ← mul_div_assoc, one_le_div (pow_pos hρ _)]
-    exact h'
-  have hX0 : 0 ≤ X := zero_le_one.trans hX
-  set n := ⌊X ^ ((d : ℝ)⁻¹)⌋₊ with hndef
-  have hn : 0 < n := Nat.floor_pos.2 (Real.one_le_rpow hX (by positivity))
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hnX : (n : ℝ) ^ d ≤ X :=
-    (pow_le_pow_left₀ hn0.le (Nat.floor_le (Real.rpow_nonneg hX0 _)) d).trans_eq
-      (Real.rpow_inv_natCast_pow hX0 hd0)
-  have hXn : X ≤ (2 * n : ℝ) ^ d := by
-    have h : X ^ ((d : ℝ)⁻¹) ≤ 2 * n := by
-      have h1 := Nat.lt_floor_add_one (X ^ ((d : ℝ)⁻¹))
-      rw [← hndef] at h1
-      have h2 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-      linarith
-    exact (Real.rpow_inv_natCast_pow hX0 hd0).symm.trans_le
-      (pow_le_pow_left₀ (Real.rpow_nonneg hX0 _) h d)
+  have hX : 1 ≤ X := hXle s φ₀ hφ₀ hφB
+  obtain ⟨n, hn, hnX, hXn⟩ := exists_nat_pow_le_and_le_two_mul_pow hX hd0
   have hsmall : (n : ℝ) ^ d * ρ ^ (d - 2) ≤ κ * s ^ (d - 2) := by
     refine (mul_le_mul_of_nonneg_right hnX (pow_nonneg hρ.le _)).trans_eq ?_
     rw [hXdef, mul_assoc, ← mul_pow, div_mul_cancel₀ _ hρ.ne']
   set ℓ : ℝ := s / (4 * n) with hℓdef
   have hℓ : 0 < ℓ := by positivity
   let Q'' : (Fin d → Fin n) → Set (Space d) := fun j ↦ cube (subcubeCorner b s j) ℓ
-  have hQ''m (j) : MeasurableSet (Q'' j) := (isClosed_cube _ _).measurableSet
+  have hQ''m (j) : MeasurableSet (Q'' j) := (isCompact_cube _ _).measurableSet
   have hQ''Q (j) : Q'' j ⊆ cube b s := fun p hp ↦
     closedBall_subset_cube hn hs hp hℓ.le (mem_closedBall_self le_rfl)
-  -- the mean measure of the subcubes
-  have hℓM : C * ν₀ * ℓ ^ d ≤ M' := by
-    have h1 : κ * s ^ (d - 2) ≤ (2 * n : ℝ) ^ d * ρ ^ (d - 2) := by
-      have := mul_le_mul_of_nonneg_right hXn (pow_nonneg hρ.le (d - 2))
-      rwa [hXdef, mul_assoc, ← mul_pow, div_mul_cancel₀ _ hρ.ne'] at this
-    have h2 : κ * ℓ ^ d ≤ s ^ 2 * ρ ^ (d - 2) := by
-      have hsd : s ^ d = s ^ 2 * s ^ (d - 2) := by
-        rw [← pow_add]
-        congr 1
-        omega
-      have h4 : (2 * n : ℝ) ^ d ≤ (4 * n : ℝ) ^ d :=
-        pow_le_pow_left₀ (by positivity) (by linarith) d
-      rw [hℓdef, div_pow, ← mul_div_assoc, div_le_iff₀ (by positivity), hsd]
-      calc κ * (s ^ 2 * s ^ (d - 2)) = s ^ 2 * (κ * s ^ (d - 2)) := by ring
-        _ ≤ s ^ 2 * ((4 * n : ℝ) ^ d * ρ ^ (d - 2)) :=
-            mul_le_mul_of_nonneg_left
-              (h1.trans (mul_le_mul_of_nonneg_right h4 (pow_nonneg hρ.le _))) (sq_nonneg s)
-        _ = _ := by ring
-    rw [hM'def, le_div_iff₀ hκ']
-    calc C * ν₀ * ℓ ^ d * κ = C * ν₀ * (κ * ℓ ^ d) := by ring
-      _ ≤ C * ν₀ * (s ^ 2 * φ₀ ^ (d - 2)) :=
-          mul_le_mul_of_nonneg_left (h2.trans (mul_le_mul_of_nonneg_left
-            (pow_le_pow_left₀ hρ.le hρφ _) (sq_nonneg s))) (mul_nonneg hC.le hν₀)
-      _ = C * (s ^ 2 * φ₀ ^ (d - 2) * ν₀) := by ring
-      _ ≤ C * M := mul_le_mul_of_nonneg_left hM0 hC.le
+  have hℓM : C * ν₀ * ℓ ^ d ≤ M' :=
+    mul_pow_div_le hd hn hρ hρφ hν₀ hκ' hC.le hM0 hXn
   have hprob (j) : ENNReal.ofReal (ν₀ * ℓ ^ d / (1 + M')) ≤ P {ω | N ω (Q'' j) ≠ 0} := by
-    have hΛup : intensity D ν (Q'' j) ≤ ENNReal.ofReal (C * ν₀ * ℓ ^ d) := by
-      refine (hup _ (hQ''m j) (hQ''Q j)).trans_eq ?_
-      rw [volume_cube _ hℓ.le, ← ENNReal.ofReal_mul (mul_nonneg hC.le hν₀)]
-    have hΛlow : ENNReal.ofReal (ν₀ * ℓ ^ d) ≤ intensity D ν (Q'' j) := by
-      refine le_of_eq_of_le ?_ (hlow _ (hQ''m j) (hQ''Q j))
-      rw [volume_cube _ hℓ.le, ← ENNReal.ofReal_mul hν₀]
-    have htop : intensity D ν (Q'' j) ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hΛup
-    rw [hN.measure_apply_ne_zero (hQ''m j) htop]
-    refine ENNReal.ofReal_le_ofReal ?_
-    set u := (intensity D ν (Q'' j)).toReal
-    have hu0 : 0 ≤ u := ENNReal.toReal_nonneg
-    have huM : u ≤ M' :=
-      (ENNReal.toReal_le_of_le_ofReal (by positivity) hΛup).trans hℓM
-    have hul : ν₀ * ℓ ^ d ≤ u := (ENNReal.ofReal_le_iff_le_toReal htop).1 hΛlow
-    have hexp : Real.exp (-u) ≤ (1 + u)⁻¹ := by
-      rw [Real.exp_neg]
-      exact inv_anti₀ (by positivity) (by linarith [Real.add_one_le_exp u])
-    calc ν₀ * ℓ ^ d / (1 + M') ≤ u / (1 + u) :=
-          div_le_div₀ hu0 hul (by positivity) (by linarith)
-      _ = 1 - (1 + u)⁻¹ := by
-          field_simp
-          ring
-      _ ≤ 1 - Real.exp (-u) := by linarith
-  -- the expectation
-  have hNm (j) : MeasurableSet {ω | N ω (Q'' j) ≠ 0} :=
-    ((Measure.measurable_coe (hQ''m j)).comp hN.1) (measurableSet_singleton (0 : ℝ≥0∞)).compl
+    refine ofReal_div_le_measure_apply_ne_zero hN (hQ''m j)
+      (t := C * ν₀ * ℓ ^ d) (by positivity) hℓM ?_ ?_
+    · refine le_of_eq_of_le ?_ (mul_volume_le_intensity (hQ''m j) ((hQ''Q j).trans hQD)
+        fun p hp ↦ hνl p (hQ''Q j hp))
+      rw [volume_cube hℓ.le, ← ENNReal.ofReal_mul hν₀]
+    · refine (intensity_le_mul_volume (hQ''m j) ((hQ''Q j).trans hQD)
+        fun p hp ↦ hνu p (hQ''Q j hp)).trans_eq ?_
+      rw [volume_cube hℓ.le, ← ENNReal.ofReal_mul (mul_nonneg hC.le hν₀)]
   set w : ℝ≥0∞ := c₀ * ENNReal.ofReal (ρ ^ (d - 2)) with hwdef
+  have := sigmaFinite_intensity D ν
   have hexpect : w * ∑ j, P {ω | N ω (Q'' j) ≠ 0} ≤
-      ∫⁻ ω, capacity (archipelago D φ (N ω) ∩ cube b s) ∂P := by
-    classical
-    have := sigmaFinite_intensity D ν
-    have hsum : ∑ j, P {ω | N ω (Q'' j) ≠ 0} =
-        ∫⁻ ω, ∑ j, {ω | N ω (Q'' j) ≠ 0}.indicator 1 ω ∂P := by
-      rw [lintegral_finsetSum _ fun j _ ↦ measurable_one.indicator (hNm j)]
-      simp_rw [lintegral_indicator_one (hNm _)]
-    rw [hsum, ← lintegral_const_mul _
-      (Finset.measurable_fun_sum _ fun j _ ↦ measurable_one.indicator (hNm j))]
-    refine lintegral_mono_ae ?_
-    filter_upwards [hN.ae_isRegularIn hD hfin] with ω hω
-    refine le_trans (le_of_eq ?_) (hdet D φ (N ω) b s ρ n hs hρ hn hQD
-      (fun p hp ↦ hρφ.trans (hφ p hp)) hsmall {j | N ω (Q'' j) ≠ 0} fun j hj ↦ ?_)
-    · rw [Finset.card_filter, Nat.cast_sum]
-      refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
-      by_cases hj : N ω (Q'' j) = 0 <;> simp [hj]
-    · by_contra! h
-      exact (Finset.mem_filter.1 hj).2 (hω.apply_eq_zero _ (hQ''m j) h)
+      ∫⁻ ω, capacity (archipelago D φ (N ω) ∩ cube b s) ∂P :=
+    mul_sum_measure_le_lintegral hN hD hfin hQ''m
+      (f := fun ξ ↦ capacity (archipelago D φ ξ ∩ cube b s)) fun ξ _ J hJ ↦
+        hdet D φ ξ b s ρ n hs hρ hn hQD (fun p hp ↦ hρφ.trans (hφ p hp)) hsmall J hJ
   refine le_trans ?_ hexpect
   have hsumlow : ENNReal.ofReal ((n : ℝ) ^ d * (ν₀ * ℓ ^ d / (1 + M'))) ≤
       ∑ j, P {ω | N ω (Q'' j) ≠ 0} := by

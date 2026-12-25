@@ -17,18 +17,10 @@ public import TauCeti.MeasureTheory.Measure.OpenPos
 Potentials and the capacity of `Defs.lean`. The uniform probability measure on the sphere of centre
 `a` and radius `r` has potential `max(|x - a|, r)^(2-d)`; hence balls have capacity `r^(d-2)`, and a
 measure with potential at most `C` gives mass at most `C cap E` to `E`. The last section is the
-superadditivity property (18) of Aikawa and Borichev. Blueprint: `blueprint/M02_Capacity.md`.
-
-## Implementation notes
-
-* In (18) the set `I` may be infinite: the measure is a `Measure.sum` over `I`, so no reduction to
-  finite `I` is made.
-* In (18) the potential is bounded term by term: the `i`-th term is at most the potential of
-  Lebesgue measure on the large ball, plus `2^(d-2)` on that ball only.
-* In (18) the radius of the ball containing the large balls is bounded with the hypothesis
-  `ρᵢ ≤ 1 / √(σ_d 2^d)`, instead of first showing `ρᵢ ≤ 1`.
-* `mul_capacity_le` reduces to finite `s < t` (`ENNReal.mul_le_of_forall_lt`), so `t = ∞` needs
-  no separate argument; `capacity_closedBall` with `r = 0` applies it with `t = ∞` to `dirac a`.
+superadditivity property (18) of Aikawa and Borichev, used on p. 1994 of Carroll, O'Donovan and
+Ortega-Cerdà, *On Lundh's percolation diffusion*. It is proved by putting the mass `ρᵢ^(d-2)` on
+the sphere of radius `ρᵢ / 2` in each ball and bounding the potential of the sum.
+Blueprint: `blueprint/M02_Capacity.md`.
 -/
 
 @[expose] public noncomputable section
@@ -100,23 +92,21 @@ private theorem kernel_eq_ofReal {x y : Space d} (h : x ≠ y) :
   have h0 : 0 < dist x y := dist_pos.2 h
   rw [edist_dist, ← ENNReal.ofReal_pow h0.le, ENNReal.ofReal_inv_of_pos (pow_pos h0 _)]
 
+private theorem two_sub_natCast (hd : 2 ≤ d) : (2 : ℝ) - d = -((d - 2 : ℕ) : ℝ) := by
+  rw [Nat.cast_sub hd]; push_cast; ring
+
+/-- The inverse of the normalising constant of the Newtonian kernel is positive. -/
+private theorem newtonianKernel_const_pos (hd : 3 ≤ d) :
+    0 < d * ((d : ℝ) - 2) * volume.real (ball (0 : Space d) 1) := by
+  have h3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  exact mul_pos (mul_pos (by linarith) (by linarith)) (TauCeti.volume_real_unitBall_pos d)
+
 private theorem inv_dist_pow_eq (hd : 3 ≤ d) (x y : Space d) :
     (dist x y ^ (d - 2))⁻¹ = (d * ((d : ℝ) - 2) * volume.real (ball (0 : Space d) 1)) *
       TauCeti.newtonianKernel d (x - y) := by
-  have h3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
-  have hK : (d * ((d : ℝ) - 2) * volume.real (ball (0 : Space d) 1)) ≠ 0 :=
-    (mul_pos (mul_pos (by linarith) (by linarith)) (TauCeti.volume_real_unitBall_pos d)).ne'
-  have he : (2 : ℝ) - d = -((d - 2 : ℕ) : ℝ) := by
-    rw [Nat.cast_sub (by omega)]; push_cast; ring
-  rw [TauCeti.newtonianKernel_def, ← mul_assoc, mul_inv_cancel₀ hK, one_mul, he,
-    Real.rpow_neg (norm_nonneg _), Real.rpow_natCast, dist_eq_norm]
-
-private theorem toSphere_univ_ne_zero (hd : d ≠ 0) :
-    (volume : Measure (Space d)).toSphere univ ≠ 0 := by
-  have h : 0 < (volume : Measure (Space d)).toSphere.real univ := by
-    rw [Measure.toSphere_real_apply_univ, finrank_euclideanSpace_fin]
-    exact mul_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd)) (TauCeti.volume_real_unitBall_pos d)
-  exact fun h0 ↦ by simp [measureReal_def, h0] at h
+  rw [TauCeti.newtonianKernel_def, ← mul_assoc, mul_inv_cancel₀ (newtonianKernel_const_pos hd).ne',
+    one_mul, two_sub_natCast (by omega), Real.rpow_neg (norm_nonneg _), Real.rpow_natCast,
+    dist_eq_norm]
 
 /-! ### The uniform measure on a sphere -/
 
@@ -131,8 +121,10 @@ theorem isProbabilityMeasure_sphereMeasure (hd : 3 ≤ d) (a : Space d) (r : ℝ
     IsProbabilityMeasure (sphereMeasure a r) := by
   refine ⟨?_⟩
   have hm : Measurable fun θ : sphere (0 : Space d) 1 ↦ a + r • (θ : Space d) := by fun_prop
+  have : NeZero d := ⟨by omega⟩
   rw [sphereMeasure, smul_apply, Measure.map_apply hm MeasurableSet.univ, preimage_univ,
-    smul_eq_mul, ENNReal.inv_mul_cancel (toSphere_univ_ne_zero (by omega)) (measure_ne_top _ _)]
+    smul_eq_mul, ENNReal.inv_mul_cancel
+      (Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)) (measure_ne_top _ _)]
 
 /-- `sphereMeasure a r` is carried by the sphere. -/
 theorem sphereMeasure_compl_sphere (hr : 0 ≤ r) (a : Space d) :
@@ -152,8 +144,7 @@ theorem potential_sphereMeasure (hd : 3 ≤ d) (hr : 0 < r) (a x : Space d) :
   set σ := (volume : Measure (Space d)).toSphere
   set K := d * ((d : ℝ) - 2) * volume.real (ball (0 : Space d) 1) with hKdef
   have hm : Measurable fun θ : sphere (0 : Space d) 1 ↦ a + r • (θ : Space d) := by fun_prop
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have : NeZero d := ⟨by omega⟩
   have hnull : ∀ᵐ θ : sphere (0 : Space d) 1 ∂σ, x ≠ a + r • (θ : Space d) := by
     have hs : {θ : sphere (0 : Space d) 1 | x = a + r • (θ : Space d)}.Subsingleton := by
       intro θ hθ θ' hθ'
@@ -178,9 +169,7 @@ theorem potential_sphereMeasure (hd : 3 ≤ d) (hr : 0 < r) (a x : Space d) :
     simp_rw [heq]
     rw [integral_const_mul, TauCeti.integral_newtonianKernel_sub_smul_sphere (by omega) _ hr.le,
       ← dist_eq_norm, Measure.toSphere_real_apply_univ, finrank_euclideanSpace_fin, hKdef]
-    have he : (2 : ℝ) - d = -((d - 2 : ℕ) : ℝ) := by
-      rw [Nat.cast_sub (by omega)]; push_cast; ring
-    rw [he, Real.rpow_neg hmax.le, Real.rpow_natCast]
+    rw [two_sub_natCast (by omega), Real.rpow_neg hmax.le, Real.rpow_natCast]
     have : (d : ℝ) - 2 ≠ 0 := by linarith
     field_simp
   have hl : ∫⁻ θ : sphere (0 : Space d) 1, (edist x (a + r • (θ : Space d)) ^ (d - 2))⁻¹ ∂σ =
@@ -190,15 +179,14 @@ theorem potential_sphereMeasure (hd : 3 ≤ d) (hr : 0 < r) (a x : Space d) :
       ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal]
   unfold potential sphereMeasure
   rw [lintegral_smul_measure, lintegral_map (measurable_kernel_left _) hm, hl, smul_eq_mul,
-    ← mul_assoc, ENNReal.inv_mul_cancel (toSphere_univ_ne_zero (by omega)) (measure_ne_top _ _),
-    one_mul]
+    ← mul_assoc, ENNReal.inv_mul_cancel
+      (Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)) (measure_ne_top _ _), one_mul]
 
 private theorem potential_restrict_ball_eq (hd : 3 ≤ d) (a x : Space d) {R : ℝ}
     (hpos : 0 < ∫ y in ball a R, (dist x y ^ (d - 2))⁻¹) :
     potential (volume.restrict (ball a R)) x =
       ENNReal.ofReal (∫ y in ball a R, (dist x y ^ (d - 2))⁻¹) := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have : NeZero d := ⟨by omega⟩
   have hae : ∀ᵐ y ∂volume.restrict (ball a R), x ≠ y :=
     ae_restrict_of_ae ((Measure.ae_ne volume x).mono fun _ h ↦ h.symm)
   rw [potential, lintegral_congr_ae (hae.mono fun y hy ↦ kernel_eq_ofReal hy),
@@ -240,8 +228,7 @@ theorem exists_potential_restrict_ball_le (hd : 3 ≤ d) (R : ℝ) :
   · exact ⟨0, fun a x ↦ by simp [ball_eq_empty.2 hR, potential]⟩
   have h3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
   set K := d * ((d : ℝ) - 2) * volume.real (ball (0 : Space d) 1) with hKdef
-  have hK : 0 < K :=
-    mul_pos (mul_pos (by linarith) (by linarith)) (TauCeti.volume_real_unitBall_pos d)
+  have hK : 0 < K := newtonianKernel_const_pos hd
   set A := volume.real (ball (0 : Space d) R) * (R ^ (d - 2))⁻¹ with hA
   set B := K * (R ^ 2 / (d * (d - 2)) + R ^ 2 / (2 * d))
   refine ⟨(max A B).toNNReal, fun a x ↦ ?_⟩
@@ -487,7 +474,6 @@ theorem exists_countable_isOpen_capacity (d : ℕ) :
     obtain ⟨v, hv, hxv, hvU⟩ := hbasis.exists_subset_of_mem_open (hKU hx) hU
     exact mem_iUnion.2 ⟨⟨⟨v, hv⟩, hvU⟩, hxv⟩
   obtain ⟨T, hT⟩ := hK.elim_finite_subcover _ (fun b ↦ hbasis.isOpen b.val.property) hcover
-  classical
   obtain ⟨n, hn⟩ := hf (T.image Subtype.val)
   refine ⟨n, fun x hx ↦ ?_, (capacity_mono ?_).trans_lt hcap⟩
   · obtain ⟨b, hb, hxb⟩ := mem_iUnion₂.1 (hT hx)
@@ -499,21 +485,25 @@ theorem exists_countable_isOpen_capacity (d : ℕ) :
 
 /-! ### Superadditivity: the property (18) of Aikawa and Borichev -/
 
+/-- The `d`-th power of the radius `σ^(-1/d) ρ^(1-2/d)` of the property (18): the ball of this
+radius has volume `ρ^(d-2)` if `σ` is the volume of the unit ball. -/
+theorem rpow_neg_inv_mul_rpow_one_sub_pow (hd : 2 ≤ d) {σ ρ : ℝ} (hσ : 0 ≤ σ) (hρ : 0 ≤ ρ) :
+    (σ ^ (-(1 / d : ℝ)) * ρ ^ (1 - 2 / d : ℝ)) ^ d = σ⁻¹ * ρ ^ (d - 2) := by
+  have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  rw [mul_pow, ← Real.rpow_mul_natCast hσ, ← Real.rpow_mul_natCast hρ, ← Real.rpow_neg_one,
+    ← Real.rpow_natCast ρ (d - 2), Nat.cast_sub hd]
+  congr 2
+  · field_simp
+  · push_cast; field_simp
+
 private theorem volume_ball_abRadius (hd : 3 ≤ d) (y : Space d) {ρ : ℝ} (hρ : 0 < ρ) :
     volume (ball y (volume.real (ball (0 : Space d) 1) ^ (-(1 / d : ℝ)) * ρ ^ (1 - 2 / d : ℝ))) =
       ENNReal.ofReal (ρ ^ (d - 2)) := by
   set σ := volume.real (ball (0 : Space d) 1) with hσdef
   have hσ : 0 < σ := TauCeti.volume_real_unitBall_pos d
-  have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hpow : (σ ^ (-(1 / d : ℝ)) * ρ ^ (1 - 2 / d : ℝ)) ^ d = σ⁻¹ * ρ ^ (d - 2) := by
-    rw [mul_pow, ← Real.rpow_mul_natCast hσ.le, ← Real.rpow_mul_natCast hρ.le,
-      ← Real.rpow_neg_one, ← Real.rpow_natCast ρ (d - 2), Nat.cast_sub (by omega)]
-    congr 2
-    · field_simp
-    · push_cast; field_simp
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  rw [Measure.addHaar_ball volume y (by positivity), finrank_euclideanSpace_fin, hpow,
+  have : NeZero d := ⟨by omega⟩
+  rw [Measure.addHaar_ball volume y (by positivity), finrank_euclideanSpace_fin,
+    rpow_neg_inv_mul_rpow_one_sub_pow (by omega) hσ.le hρ.le,
     ← ofReal_measureReal (measure_ball_lt_top (μ := volume) (x := (0 : Space d))).ne, ← hσdef,
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1
@@ -524,18 +514,11 @@ private theorem two_mul_le_abRadius (hd : 3 ≤ d) {ρ : ℝ} (hρ : 0 < ρ)
     2 * ρ ≤ volume.real (ball (0 : Space d) 1) ^ (-(1 / d : ℝ)) * ρ ^ (1 - 2 / d : ℝ) := by
   set σ := volume.real (ball (0 : Space d) 1)
   have hσ : 0 < σ := TauCeti.volume_real_unitBall_pos d
-  have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hpow : (σ ^ (-(1 / d : ℝ)) * ρ ^ (1 - 2 / d : ℝ)) ^ d = σ⁻¹ * ρ ^ (d - 2) := by
-    rw [mul_pow, ← Real.rpow_mul_natCast hσ.le, ← Real.rpow_mul_natCast hρ.le,
-      ← Real.rpow_neg_one, ← Real.rpow_natCast ρ (d - 2), Nat.cast_sub (by omega)]
-    congr 2
-    · field_simp
-    · push_cast; field_simp
   have hsq : ρ ^ 2 * (σ * 2 ^ d) ≤ 1 := by
     have h1 := pow_le_pow_left₀ hρ.le h 2
     rwa [div_pow, one_pow, Real.sq_sqrt (by positivity), le_div_iff₀ (by positivity)] at h1
   refine le_of_pow_le_pow_left₀ (n := d) (by omega) (by positivity) ?_
-  rw [hpow, le_inv_mul_iff₀ hσ]
+  rw [rpow_neg_inv_mul_rpow_one_sub_pow (by omega) hσ.le hρ.le, le_inv_mul_iff₀ hσ]
   have hsplit : ρ ^ d = ρ ^ (d - 2) * ρ ^ 2 := (pow_sub_mul_pow ρ (by omega)).symm
   calc σ * (2 * ρ) ^ d = ρ ^ (d - 2) * (ρ ^ 2 * (σ * 2 ^ d)) := by rw [mul_pow, hsplit]; ring
     _ ≤ ρ ^ (d - 2) := mul_le_of_le_one_right (by positivity) hsq

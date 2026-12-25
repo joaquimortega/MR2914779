@@ -15,7 +15,9 @@ The capacity `cap (A_𝒫 ∩ Q)` for a compact set `Q` is a random variable: it
 to `capFunctional D φ Q`, a measurable function of the realisation, which depends only on the points
 of the process in the set `hatSet D φ Q` of the possible centres of the balls that meet `Q` (the set
 `Q̂` in the proof of Lemma 2). The paper does not discuss measurability.
-Blueprint: `blueprint/M07_RandomCapacity.md`.
+The variable is an infimum over a countable family of open sets that computes the capacity of all
+compact sets. The paper is Carroll, O'Donovan and Ortega-Cerdà, *On Lundh's percolation
+diffusion*. Blueprint: `blueprint/M07_RandomCapacity.md`.
 -/
 
 @[expose] public noncomputable section
@@ -44,6 +46,18 @@ theorem measurableSet_hatSet (hD : MeasurableSet D) (hφ : Measurable φ) (hQ : 
       exact ⟨q, mem_closedBall'.2 (hq ▸ hp), hqQ⟩
   rw [h]
   exact hD.inter (measurableSet_le measurable_infDist hφ)
+
+/-- A point of the archipelago is a point of a ball whose centre is an atom of `ξ` in `D`. -/
+theorem mem_archipelago_iff {x : Space d} :
+    x ∈ archipelago D φ ξ ↔ ∃ p, (p ∈ D ∧ ξ {p} ≠ 0) ∧ x ∈ closedBall p (φ p) := by
+  simp only [archipelago, mem_iUnion, exists_prop, mem_ofPred_eq]
+
+/-- A regular realisation has finitely many atoms in `Q̂`, if `Q̂` lies in a compact subset of
+`D`. -/
+private lemma finite_atoms_hatSet {K : Set (Space d)} (hK : IsCompact K) (hKD : K ⊆ D)
+    (hQK : hatSet D φ Q ⊆ K) (hξ : IsRegularIn D ξ) :
+    {p ∈ hatSet D φ Q | ξ {p} ≠ 0}.Finite :=
+  (hξ.finite_atoms K hKD hK).subset fun _ hp ↦ ⟨hQK hp.1, hp.2⟩
 
 /-- A countable family of open sets that computes the capacity of all compact sets. -/
 def capacityBasis (d : ℕ) : ℕ → Set (Space d) :=
@@ -86,12 +100,11 @@ theorem capFunctional_eq_capacity (hD : MeasurableSet D) (hφ : Measurable φ) (
     (hξ : IsRegularIn D ξ) :
     capFunctional D φ Q ξ = capacity (archipelago D φ ξ ∩ Q) := by
   apply le_antisymm
-  · have hf : {p ∈ hatSet D φ Q | ξ {p} ≠ 0}.Finite :=
-      (hξ.finite_atoms K hKD hK).subset fun p hp ↦ ⟨hQK hp.1, hp.2⟩
+  · have hf := finite_atoms_hatSet hK hKD hQK hξ
     have hA : archipelago D φ ξ ∩ Q =
         ⋃ p ∈ {p ∈ hatSet D φ Q | ξ {p} ≠ 0}, closedBall p (φ p) ∩ Q := by
       ext x
-      simp only [archipelago, mem_inter_iff, mem_iUnion, exists_prop]
+      simp only [mem_archipelago_iff, mem_inter_iff, mem_iUnion, exists_prop]
       constructor
       · rintro ⟨⟨p, ⟨hpD, hp⟩, hxp⟩, hxQ⟩
         exact ⟨p, ⟨⟨hpD, x, hxp, hxQ⟩, hp⟩, hxp, hxQ⟩
@@ -108,14 +121,11 @@ theorem capFunctional_eq_capacity (hD : MeasurableSet D) (hφ : Measurable φ) (
         (measurableSet_hatSet hD hφ (hQ.diff (isOpen_capacityBasis n))) fun p hp ↦ ?_
       by_contra hp0
       obtain ⟨hpD, x, hxp, hxQ, hxn⟩ := hp
-      refine hxn (hn ⟨?_, hxQ⟩)
-      simp only [archipelago, mem_iUnion, exists_prop]
-      exact ⟨p, ⟨hpD, hp0⟩, hxp⟩
+      exact hxn (hn ⟨mem_archipelago_iff.2 ⟨p, ⟨hpD, hp0⟩, hxp⟩, hxQ⟩)
     exact (iInf₂_le n h0).trans hnt.le
   · refine le_iInf₂ fun n hn ↦ capacity_mono ?_
     rintro x ⟨hx, hxQ⟩
-    simp only [archipelago, mem_iUnion, exists_prop] at hx
-    obtain ⟨p, ⟨hpD, hp⟩, hxp⟩ := hx
+    obtain ⟨p, ⟨hpD, hp⟩, hxp⟩ := mem_archipelago_iff.1 hx
     by_contra hxn
     have hpE : p ∈ hatSet D φ (Q \ capacityBasis d n) := ⟨hpD, x, hxp, hxQ, hxn⟩
     exact hp (measure_mono_null (singleton_subset_iff.2 hpE) hn)
@@ -127,13 +137,10 @@ theorem capacity_archipelago_inter_le (hd : 3 ≤ d) (hφ0 : ∀ p ∈ D, 0 ≤ 
     (hξ : IsRegularIn D ξ) :
     capacity (archipelago D φ ξ ∩ Q) ≤
       ∫⁻ p in hatSet D φ Q, ENNReal.ofReal (φ p ^ (d - 2)) ∂ξ := by
-  classical
-  have hf : {p ∈ hatSet D φ Q | ξ {p} ≠ 0}.Finite :=
-    (hξ.finite_atoms K hKD hK).subset fun p hp ↦ ⟨hQK hp.1, hp.2⟩
+  have hf := finite_atoms_hatSet hK hKD hQK hξ
   have hsub : archipelago D φ ξ ∩ Q ⊆ ⋃ p : hf.toFinset, closedBall (p : Space d) (φ p) := by
     rintro x ⟨hx, hxQ⟩
-    simp only [archipelago, mem_iUnion, exists_prop] at hx
-    obtain ⟨p, ⟨hpD, hp⟩, hxp⟩ := hx
+    obtain ⟨p, ⟨hpD, hp⟩, hxp⟩ := mem_archipelago_iff.1 hx
     exact mem_iUnion.2 ⟨⟨p, hf.mem_toFinset.2 ⟨⟨hpD, x, hxp, hxQ⟩, hp⟩⟩, hxp⟩
   calc _ ≤ _ := capacity_mono hsub
     _ ≤ _ := capacity_iUnion_le _

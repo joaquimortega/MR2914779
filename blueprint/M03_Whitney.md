@@ -27,3 +27,8 @@ Dyadic half-open cubes `D(n, m) = ∏ [mᵢ2^(-n), (mᵢ+1)2^(-n))`, `n ∈ ℕ`
 * *Index by `ℕ`*: the set of selected pairs is countable; it is infinite because finitely many compact cubes in `𝔹` do not cover `𝔹` (a finite union is compact, `𝔹` is not closed for `d ≥ 1`). `Denumerable` equivalence. The disjointness for `j ≠ k` needs injectivity of `(n,m) ↦ (a,ℓ)`: not needed, distinct indices are distinct pairs.
 * *Library.* Tau Ceti has maximal dyadic cubes: `exists_subset_pairwiseDisjoint_forall_dyadicCube_subset`, `dyadicCube_subset_or_disjoint`, `closure_dyadicCube` (cube of level `k` has side `2^k`: `k = -n`). Take `T` = good cubes of level `≤ 0`. The father of a selected cube of level `< 0` is not in `T`: otherwise it lies in a selected cube, which meets the first one, so they are equal, against the volumes.
   The file `DyadicCube` is compiled; `DyadicCube/Euclidean` is not: do not import it.
+
+## Implementation notes
+* A *good* cube is a dyadic cube of level `≤ 0` with `√d 2^k ≤ 1 - |x|` on its closure; that it lies in `𝔹` follows and is not part
+  of the definition. The closure is written as `cube (dyadicCorner k m) (2^k)`, without `closure_dyadicCube`.
+* The boundary of a cube is null because it is the frontier of a convex set (`convex_cube`, public).
