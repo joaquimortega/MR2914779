@@ -67,8 +67,13 @@ Hence `W < ∞` a.e. on `T`, which has positive measure.
 
 *Remark.* `∑ₖℓₖGνₖ(y) ≤ C(1-|y|)` is false (logarithm: `A = {|y| ≤ 1-ε}` has `∫W ~ log(1/ε)`), so some differentiation theorem or maximal function is needed.
 
-## Implementation notes (`LimitMeasure.lean`)
+## Implementation notes
+* The next four points are about `LimitMeasure.lean`.
 * `capacity_le`: uniformity on `Q` follows from joint continuity of `(1-χ(y))K(x,y)` on `Q × closedBall`, with a finite net taken in `Q` instead of the compactness of the image in `C(closedBall)`.
 * `measure_singleton`: the bump is the tent `max 0 (1 - 2|y-x|/|x'-x|)`.
 * The hypothesis `χ ≤ 1` of the field `IsLimitMeasure.capacity_le` is not used in its proof.
 * Extra import: `TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution` (`locallyIntegrable_newtonianKernel`).
+* Parts 1 and 3 (`LemmaOneIf.lean`, `LemmaOne.lean`):
+  - `exists_density_of_capacity_lt`: evenness of the bump is not used (only its support); the potential of the mollification is computed by translation and Tonelli.
+  - SIMPLIFICATION (`Avoidable.wienerSeries_lt_top`): neither the measurability of `T(j,m)` nor a compact subset of it is needed. `σ` is applied to `T = T(j,m)` as an outer measure; `W < ∞` a.e. for `σ.restrict T`, and `σ T ≠ 0` gives the claim.
+  - In the values at `0` of Part 1, the exceptional set `F₀` is given by "`Q*ₖ` meets `|y| ≤ 1/2`".

@@ -8,6 +8,7 @@ module
 public import PercolationDiffusion.BoundaryDensity
 public import PercolationDiffusion.GreenApprox
 public import PercolationDiffusion.LemmaOneIf
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Lemma 1: avoidable sets and the Wiener-type series
@@ -29,6 +30,98 @@ variable {d : ℕ} {A : Set (Space d)} {a : ℕ → Space d} {ℓ : ℕ → ℝ}
 def cubeCutoff (a : Space d) (ℓ : ℝ) (y : Space d) : ℝ :=
   max 0 (min 1 (2 - 8 * infDist y (cube a ℓ) / ℓ))
 
+/-- The cut-off is continuous. -/
+private lemma continuous_cubeCutoff (a : Space d) (ℓ : ℝ) : Continuous (cubeCutoff a ℓ) := by
+  have := continuous_infDist_pt (cube a ℓ)
+  unfold cubeCutoff
+  fun_prop
+
+private lemma cubeCutoff_nonneg (a : Space d) (ℓ : ℝ) (y : Space d) : 0 ≤ cubeCutoff a ℓ y :=
+  le_max_left _ _
+
+private lemma cubeCutoff_le_one (a : Space d) (ℓ : ℝ) (y : Space d) : cubeCutoff a ℓ y ≤ 1 :=
+  max_le zero_le_one (min_le_left _ _)
+
+private lemma cubeCutoff_eq_one {a y : Space d} {ℓ : ℝ} (hℓ : 0 < ℓ)
+    (h : infDist y (cube a ℓ) ≤ ℓ / 8) : cubeCutoff a ℓ y = 1 := by
+  have h1 : 8 * infDist y (cube a ℓ) / ℓ ≤ 1 := by
+    rw [div_le_one hℓ]
+    linarith
+  unfold cubeCutoff
+  rw [min_eq_left (by linarith), max_eq_right zero_le_one]
+
+private lemma mem_fatCube_of_cubeCutoff_ne_zero {a y : Space d} {ℓ : ℝ} (hℓ : 0 < ℓ)
+    (h : cubeCutoff a ℓ y ≠ 0) : y ∈ fatCube a ℓ := by
+  have hne : (cube a ℓ).Nonempty := ⟨a, fun i ↦ ⟨le_rfl, by linarith⟩⟩
+  have h1 : infDist y (cube a ℓ) ≤ ℓ / 4 := by
+    by_contra hc
+    refine h (max_eq_left ((min_le_right _ _).trans ?_))
+    have : 2 ≤ 8 * infDist y (cube a ℓ) / ℓ := by
+      rw [le_div_iff₀ hℓ]
+      linarith [not_le.1 hc]
+    linarith
+  rw [fatCube, mem_cthickening_iff, ← ENNReal.ofReal_toReal (infEDist_ne_top hne)]
+  exact ENNReal.ofReal_le_ofReal h1
+
+private lemma isClosed_fatCube (a : Space d) (ℓ : ℝ) : IsClosed (fatCube a ℓ) :=
+  isClosed_cthickening
+
+private lemma tsupport_cubeCutoff_subset {a : Space d} {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    tsupport (cubeCutoff a ℓ) ⊆ fatCube a ℓ :=
+  closure_minimal (fun _ h ↦ mem_fatCube_of_cubeCutoff_ne_zero hℓ h) (isClosed_fatCube _ _)
+
+/-- The points of the sphere at distance at most `t` from a cube form a set of measure at most
+`C t^(d-1)`. -/
+private lemma exists_toSphere_infDist_le (hd : 3 ≤ d) :
+    ∃ C : ℝ≥0, ∀ (a : ℕ → Space d) (ℓ : ℕ → ℝ), IsWhitney a ℓ → ∀ (k : ℕ) (t : ℝ), 0 < t →
+      (volume : Measure (Space d)).toSphere
+          {τ | infDist (τ : Space d) (cube (a k) (ℓ k)) ≤ t} ≤
+        C * ENNReal.ofReal (t ^ (d - 1)) := by
+  obtain ⟨_, C, _, hC, h⟩ := exists_surfaceMeasure_closedBall_bounds hd
+  set σ := (volume : Measure (Space d)).toSphere
+  set M : ℝ := max C (σ.real univ) * 3 ^ (d - 1) with hM
+  have hM0 : 0 ≤ M := mul_nonneg (le_max_of_le_left hC.le) (by positivity)
+  refine ⟨M.toNNReal, fun a ℓ hW k t ht ↦ ?_⟩
+  set S := {τ : sphere (0 : Space d) 1 | infDist (τ : Space d) (cube (a k) (ℓ k)) ≤ t}
+  rcases S.eq_empty_or_nonempty with h0 | ⟨τ', hτ'⟩
+  · simp [h0]
+  have hne : (cube (a k) (ℓ k)).Nonempty := ⟨_, corner_mem_cube (a k) (hW.pos k).le⟩
+  have hsub : S ⊆ Subtype.val ⁻¹' closedBall (τ' : Space d) (3 * t) := by
+    intro τ hτ
+    obtain ⟨z, hz, hzd⟩ := (isCompact_cube (a k) (ℓ k)).exists_infDist_eq_dist hne (τ : Space d)
+    obtain ⟨w, hw, hwd⟩ := (isCompact_cube (a k) (ℓ k)).exists_infDist_eq_dist hne (τ' : Space d)
+    have h1 : dist (τ : Space d) z ≤ t := hzd ▸ hτ
+    have h2 : dist (τ' : Space d) w ≤ t := hwd ▸ hτ'
+    have h3 := dist_le_of_mem_cube hz hw
+    have h4 := (hW.le_infDist k τ).trans hτ
+    have h5 := dist_triangle4 (τ : Space d) z w τ'
+    rw [dist_comm w] at h5
+    simp only [mem_preimage, mem_closedBall]
+    linarith
+  have hfin : σ S ≠ ∞ := measure_ne_top _ _
+  have key : σ.real S ≤ M * t ^ (d - 1) := by
+    have hpow : M * t ^ (d - 1) = max C (σ.real univ) * (3 * t) ^ (d - 1) := by
+      rw [hM, mul_pow, mul_assoc]
+    rw [hpow]
+    by_cases h3 : 3 * t ≤ 2
+    · have h6 := (h τ' τ'.property (3 * t) (by positivity) h3).2
+      rw [surfaceMeasure, map_measureReal_apply measurable_subtypeVal
+        measurableSet_closedBall] at h6
+      calc σ.real S ≤ σ.real (Subtype.val ⁻¹' closedBall (τ' : Space d) (3 * t)) :=
+            measureReal_mono hsub
+        _ ≤ C * (3 * t) ^ (d - 1) := h6
+        _ ≤ _ := by gcongr; exact le_max_left _ _
+    · calc σ.real S ≤ σ.real univ := measureReal_mono (subset_univ _)
+        _ ≤ max C (σ.real univ) * 1 := by rw [mul_one]; exact le_max_right _ _
+        _ ≤ _ := by
+          gcongr
+          exact one_le_pow₀ (by linarith)
+  calc σ S = ENNReal.ofReal (σ.real S) := (ofReal_measureReal hfin).symm
+    _ ≤ ENNReal.ofReal (M * t ^ (d - 1)) := ENNReal.ofReal_le_ofReal key
+    _ = M.toNNReal * ENNReal.ofReal (t ^ (d - 1)) := by
+      rw [ENNReal.ofReal_mul hM0]
+      rfl
+
 /-- The integral over a subset `T` of the sphere of `ρₖ(τ)^(-d)` is at most
 `C / dist(T, Qₖ)`. -/
 theorem exists_lintegral_infDist_pow_le (hd : 3 ≤ d) :
@@ -37,7 +130,61 @@ theorem exists_lintegral_infDist_pow_le (hd : 3 ≤ d) :
         (∀ τ ∈ T, s ≤ infDist (τ : Space d) (cube (a k) (ℓ k))) →
         ∫⁻ τ in T, ENNReal.ofReal ((infDist (τ : Space d) (cube (a k) (ℓ k)) ^ d)⁻¹)
           ∂volume.toSphere ≤ C * ENNReal.ofReal s⁻¹ := by
-  sorry
+  obtain ⟨C, hC⟩ := exists_toSphere_infDist_le hd
+  obtain ⟨n, rfl⟩ : ∃ n, d = n + 1 := ⟨d - 1, by omega⟩
+  simp only [Nat.add_sub_cancel] at hC
+  refine ⟨C * 2 ^ (n + 1), fun a ℓ hW T k s hs hT ↦ ?_⟩
+  set σ := (volume : Measure (Space (n + 1))).toSphere
+  set ρ : sphere (0 : Space (n + 1)) 1 → ℝ :=
+    fun τ ↦ infDist (τ : Space (n + 1)) (cube (a k) (ℓ k))
+  have hρm : Measurable ρ :=
+    ((continuous_infDist_pt _).comp continuous_subtypeVal).measurable
+  set B : ℕ → Set (sphere (0 : Space (n + 1)) 1) :=
+    fun j ↦ {τ | 2 ^ j * s ≤ ρ τ ∧ ρ τ ≤ 2 ^ (j + 1) * s}
+  have hBm : ∀ j, MeasurableSet (B j) := fun j ↦
+    (measurableSet_le measurable_const hρm).inter (measurableSet_le hρm measurable_const)
+  have hsub : T ⊆ ⋃ j, B j := by
+    intro τ hτ
+    have h1 : 1 ≤ ρ τ / s := (one_le_div hs).2 (hT τ hτ)
+    obtain ⟨j, hj1, hj2⟩ := exists_nat_pow_near h1 one_lt_two
+    exact mem_iUnion.2 ⟨j, (le_div_iff₀ hs).1 hj1, ((div_lt_iff₀ hs).1 hj2).le⟩
+  have hj : ∀ j, ∫⁻ τ in B j, ENNReal.ofReal ((ρ τ ^ (n + 1))⁻¹) ∂σ ≤
+      C * 2 ^ n * ENNReal.ofReal s⁻¹ * 2⁻¹ ^ j := by
+    intro j
+    calc ∫⁻ τ in B j, ENNReal.ofReal ((ρ τ ^ (n + 1))⁻¹) ∂σ
+        ≤ ∫⁻ _ in B j, ENNReal.ofReal (((2 ^ j * s) ^ (n + 1))⁻¹) ∂σ := by
+          refine setLIntegral_mono' (hBm j) fun τ hτ ↦ ENNReal.ofReal_le_ofReal ?_
+          gcongr
+          exact hτ.1
+      _ = ENNReal.ofReal (((2 ^ j * s) ^ (n + 1))⁻¹) * σ (B j) := setLIntegral_const _ _
+      _ ≤ ENNReal.ofReal (((2 ^ j * s) ^ (n + 1))⁻¹) *
+          (C * ENNReal.ofReal ((2 ^ (j + 1) * s) ^ n)) := by
+          gcongr
+          exact (measure_mono fun τ (hτ : τ ∈ B j) ↦ hτ.2).trans (hC a ℓ hW k _ (by positivity))
+      _ = C * 2 ^ n * ENNReal.ofReal s⁻¹ * 2⁻¹ ^ j := by
+          have e : ((2 ^ j * s) ^ (n + 1))⁻¹ * (2 ^ (j + 1) * s) ^ n =
+              2 ^ n * s⁻¹ * 2⁻¹ ^ j := by
+            have h3 : ((2 : ℝ) ^ (j + 1) * s) ^ n = (2 ^ j * s) ^ n * 2 ^ n := by
+              rw [← mul_pow]
+              ring
+            rw [h3, pow_succ, inv_pow]
+            field_simp
+          have h4 : ENNReal.ofReal (2⁻¹ ^ j) = (2⁻¹ : ℝ≥0∞) ^ j := by
+            rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos two_pos,
+              ENNReal.ofReal_ofNat]
+          have h5 : ENNReal.ofReal (2 ^ n) = 2 ^ n := by
+            rw [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+          rw [mul_left_comm, ← ENNReal.ofReal_mul (by positivity), e,
+            ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity), h4, h5]
+          ring
+  calc ∫⁻ τ in T, ENNReal.ofReal ((ρ τ ^ (n + 1))⁻¹) ∂σ
+      ≤ ∫⁻ τ in ⋃ j, B j, ENNReal.ofReal ((ρ τ ^ (n + 1))⁻¹) ∂σ := lintegral_mono_set hsub
+    _ ≤ ∑' j, ∫⁻ τ in B j, ENNReal.ofReal ((ρ τ ^ (n + 1))⁻¹) ∂σ := lintegral_iUnion_le _ _
+    _ ≤ ∑' j, C * 2 ^ n * ENNReal.ofReal s⁻¹ * 2⁻¹ ^ j := tsum_le_tsum hj
+    _ = (C * 2 ^ (n + 1) : ℝ≥0) * ENNReal.ofReal s⁻¹ := by
+      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
+      push_cast
+      ring
 
 /-- The integral of Marcinkiewicz: the sum of `ℓₖ^d / dist(T, Qₖ)` over the cubes that are far
 from `T` in comparison with their size is finite. (`T` is a subset of the sphere in the
@@ -46,14 +193,485 @@ theorem tsum_far_cubes_lt_top (hd : 3 ≤ d) (hW : IsWhitney a ℓ) {T : Set (Sp
     (hne : T.Nonempty) :
     ∑' k : {k | ∀ τ ∈ T, 20 * √d * ℓ k ≤ infDist τ (cube (a k) (ℓ k))},
       ENNReal.ofReal (ℓ k ^ d / infDist (a k) T) < ∞ := by
-  sorry
+  have hd0 : d ≠ 0 := by omega
+  have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
+  set D : Space d → ℝ := fun y ↦ infDist y T
+  set F : Set ℕ := {k | ∀ τ ∈ T, 20 * √d * ℓ k ≤ infDist τ (cube (a k) (ℓ k))}
+  set Off : Set (Space d) := ⋃ k ∈ F, cube (a k) (ℓ k)
+  set f : Space d → ℝ≥0∞ := fun y ↦ ENNReal.ofReal (D y)⁻¹ with hf
+  have hOffm : MeasurableSet Off :=
+    .biUnion F.to_countable fun k _ ↦ (isCompact_cube _ _).measurableSet
+  have hfm : Measurable f := (continuous_infDist_pt T).measurable.inv.ennreal_ofReal
+  have hfar : ∀ k ∈ F, ∀ y ∈ cube (a k) (ℓ k), 20 * (√d * ℓ k) ≤ D y := by
+    intro k hk y hy
+    refine (le_infDist hne).2 fun τ hτ ↦ ?_
+    rw [← mul_assoc, dist_comm]
+    exact (hk τ hτ).trans (infDist_le_dist_of_mem hy)
+  have hpos : ∀ k, 0 < √d * ℓ k := fun k ↦
+    mul_pos (Real.sqrt_pos.2 (by exact_mod_cast Nat.pos_of_ne_zero hd0)) (hW.pos k)
+  -- The term of a far cube is bounded by an integral over the cube.
+  have hterm : ∀ k ∈ F, ENNReal.ofReal (ℓ k ^ d / D (a k)) ≤
+      2 * ∫⁻ y in cube (a k) (ℓ k), Off.indicator f y := by
+    intro k hk
+    have ha := hfar k hk _ (corner_mem_cube (a k) (hW.pos k).le)
+    have ha0 : 0 < D (a k) := lt_of_lt_of_le (by linarith [hpos k]) ha
+    have h1 : ∀ y ∈ cube (a k) (ℓ k),
+        ENNReal.ofReal (D (a k))⁻¹ ≤ 2 * Off.indicator f y := by
+      intro y hy
+      have hyO : y ∈ Off := mem_biUnion hk hy
+      have hy0 : 0 < D y := lt_of_lt_of_le (by linarith [hpos k]) (hfar k hk y hy)
+      have h2 : D y ≤ D (a k) + dist y (a k) := infDist_le_infDist_add_dist
+      have h3 := dist_le_of_mem_cube hy (corner_mem_cube (a k) (hW.pos k).le)
+      rw [indicator_of_mem hyO, hf, ← ENNReal.ofReal_ofNat 2,
+        ← ENNReal.ofReal_mul zero_le_two]
+      refine ENNReal.ofReal_le_ofReal ?_
+      rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ ha0 hy0]
+      linarith [hpos k]
+    calc ENNReal.ofReal (ℓ k ^ d / D (a k))
+        = ∫⁻ _ in cube (a k) (ℓ k), ENNReal.ofReal (D (a k))⁻¹ := by
+          rw [setLIntegral_const, volume_cube (hW.pos k).le, div_eq_inv_mul,
+            ENNReal.ofReal_mul (inv_nonneg.2 ha0.le)]
+      _ ≤ ∫⁻ y in cube (a k) (ℓ k), 2 * Off.indicator f y :=
+          setLIntegral_mono' (isCompact_cube _ _).measurableSet h1
+      _ = _ := lintegral_const_mul _ (hfm.indicator hOffm)
+  have hOffsub : Off ⊆ ball 0 1 := iUnion₂_subset fun k _ ↦ hW.subset_ball k
+  have hsum : ∑' k : F, ENNReal.ofReal (ℓ k ^ d / D (a k)) ≤ 2 * ∫⁻ y, Off.indicator f y := by
+    calc ∑' k : F, ENNReal.ofReal (ℓ k ^ d / D (a k))
+        ≤ ∑' k : F, 2 * ∫⁻ y in cube (a k) (ℓ k), Off.indicator f y :=
+          tsum_le_tsum fun k ↦ hterm k k.property
+      _ ≤ ∑' k, 2 * ∫⁻ y in cube (a k) (ℓ k), Off.indicator f y :=
+          tsum_comp_le_tsum_of_injective Subtype.val_injective
+            (fun k ↦ 2 * ∫⁻ y in cube (a k) (ℓ k), Off.indicator f y)
+      _ = 2 * ∫⁻ y in ball 0 1, Off.indicator f y := by
+          rw [ENNReal.tsum_mul_left,
+            hW.lintegral_ball_eq_tsum volume Measure.AbsolutelyContinuous.rfl]
+      _ ≤ _ := by gcongr; exact Measure.restrict_le_self
+  -- Polar coordinates: each ray meets `Off` in a set of small weighted length.
+  have hray : ∀ u : sphere (0 : Space d) 1,
+      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ (Space d) - 1)) *
+        Off.indicator f (r • (u : Space d)) ≤ ENNReal.ofReal (1 / 2) := by
+    intro u
+    have hu : ‖(u : Space d)‖ = 1 := norm_eq_of_mem_sphere u
+    have h1 : ∀ r ∈ Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ (Space d) - 1)) *
+        Off.indicator f (r • (u : Space d)) ≤
+        (Ico (1 - D u / 3) 1).indicator (fun _ ↦ ENNReal.ofReal (3 / 2 * (D u)⁻¹)) r := by
+      intro r hr
+      have hr0 : (0 : ℝ) < r := hr
+      by_cases hy : r • (u : Space d) ∈ Off
+      swap
+      · simp [indicator_of_notMem hy]
+      obtain ⟨k, hk, hyk⟩ := mem_iUnion₂.1 hy
+      have hnorm : ‖r • (u : Space d)‖ = r := by
+        rw [norm_smul, Real.norm_of_nonneg hr0.le, hu, mul_one]
+      have hr1 : r < 1 := by
+        have := mem_ball_zero_iff.1 (hOffsub hy)
+        rwa [hnorm] at this
+      have h2 := hW.one_sub_norm_le hyk
+      rw [hnorm] at h2
+      have h3 := hfar k hk _ hyk
+      have hdist : dist (r • (u : Space d)) u = 1 - r := by
+        have : r • (u : Space d) - u = (r - 1) • (u : Space d) := by module
+        rw [dist_eq_norm, this, norm_smul, hu, mul_one, Real.norm_of_nonpos (by linarith)]
+        ring
+      have h4 : D (r • (u : Space d)) ≤ D u + dist (r • (u : Space d)) u :=
+        infDist_le_infDist_add_dist
+      have h5 : D u ≤ D (r • (u : Space d)) + dist (u : Space d) (r • (u : Space d)) :=
+        infDist_le_infDist_add_dist
+      rw [dist_comm] at h5
+      rw [hdist] at h4 h5
+      have : 3 * (1 - r) ≤ D u := by linarith
+      have hu0 : 0 < D u := by linarith
+      have hmem : r ∈ Ico (1 - D u / 3) 1 := ⟨by linarith, hr1⟩
+      rw [indicator_of_mem hmem, indicator_of_mem hy]
+      have h7 : f (r • (u : Space d)) ≤ ENNReal.ofReal (3 / 2 * (D u)⁻¹) := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        have h8 : 2 / 3 * D u ≤ D (r • (u : Space d)) := by linarith
+        calc (D (r • (u : Space d)))⁻¹ ≤ (2 / 3 * D u)⁻¹ := by gcongr
+          _ = 3 / 2 * (D u)⁻¹ := by rw [mul_inv, inv_div]
+      calc _ ≤ 1 * ENNReal.ofReal (3 / 2 * (D u)⁻¹) := by
+            gcongr
+            exact ENNReal.ofReal_le_one.2 (pow_le_one₀ hr0.le hr1.le)
+        _ = _ := one_mul _
+    calc _ ≤ ∫⁻ r in Ioi (0 : ℝ),
+          (Ico (1 - D u / 3) 1).indicator (fun _ ↦ ENNReal.ofReal (3 / 2 * (D u)⁻¹)) r :=
+          setLIntegral_mono' measurableSet_Ioi h1
+      _ ≤ ∫⁻ r, (Ico (1 - D u / 3) 1).indicator
+          (fun _ ↦ ENNReal.ofReal (3 / 2 * (D u)⁻¹)) r := setLIntegral_le_lintegral _ _
+      _ = ENNReal.ofReal (3 / 2 * (D u)⁻¹) * ENNReal.ofReal (D u / 3) := by
+          rw [lintegral_indicator_const measurableSet_Ico, Real.volume_Ico, sub_sub_cancel]
+      _ ≤ ENNReal.ofReal (1 / 2) := by
+          have hu0 : 0 ≤ D u := infDist_nonneg
+          rw [← ENNReal.ofReal_mul (by positivity)]
+          refine ENNReal.ofReal_le_ofReal ?_
+          rcases hu0.eq_or_lt with h0 | h0
+          · simp [← h0]
+          · exact le_of_eq (by field_simp)
+  have hint : ∫⁻ y, Off.indicator f y < ∞ := by
+    rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := volume) (hfm.indicator hOffm)]
+    refine lt_of_le_of_lt (lintegral_mono hray) ?_
+    rw [lintegral_const]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
+  exact lt_of_le_of_lt hsum (ENNReal.mul_lt_top ENNReal.ofNat_lt_top hint)
+
+/-- The fat cubes have bounded overlap, so the sum of their measures is finite. -/
+private lemma tsum_measure_fatCube_lt_top (hd : d ≠ 0) (hW : IsWhitney a ℓ)
+    (Λ : Measure (Space d)) [IsFiniteMeasure Λ] : ∑' k, Λ (fatCube (a k) (ℓ k)) < ∞ := by
+  obtain ⟨N, hN⟩ := IsWhitney.exists_encard_neighbours_le hd ((1 + 14 * √d) / 4)
+  have h1 : (1 : ℝ) ≤ √d := Real.one_le_sqrt.2 (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hd)
+  have hpt : ∀ z : Space d, ∀ k, z ∈ fatCube (a k) (ℓ k) →
+      ∃ x ∈ cube (a k) (ℓ k), dist x z ≤ ℓ k / 4 := by
+    intro z k hz
+    rw [fatCube, (isCompact_cube _ _).cthickening_eq_biUnion_closedBall
+      (by linarith [hW.pos k])] at hz
+    obtain ⟨x, hx, hxz⟩ := mem_iUnion₂.1 hz
+    exact ⟨x, hx, by rw [dist_comm]; exact hxz⟩
+  have hcount : ∀ z : Space d, {j | z ∈ fatCube (a j) (ℓ j)}.encard ≤ N := by
+    intro z
+    rcases {j | z ∈ fatCube (a j) (ℓ j)}.eq_empty_or_nonempty with h0 | ⟨k, hk⟩
+    · simp [h0]
+    refine le_trans (encard_le_encard fun j hj ↦ ?_) (hN a ℓ hW k)
+    obtain ⟨x, hx, hxz⟩ := hpt z j hj
+    obtain ⟨y, hy, hyz⟩ := hpt z k hk
+    have hj' := hW.half_le_one_sub_norm hd hj
+    have hk' := hW.half_le_one_sub_norm hd hk
+    have hxy : dist x y ≤ (ℓ j + ℓ k) / 4 := by
+      linarith [dist_triangle_right x y z]
+    have : ℓ k ≤ 14 * √d * ℓ j := by linarith
+    have : ℓ j ≤ 14 * √d * ℓ k := by linarith
+    have hR : (0 : ℝ) ≤ (1 + 14 * √d) / 4 := by positivity
+    have key : ∀ i, ∀ w ∈ cube (a i) (ℓ i), (ℓ j + ℓ k) / 4 ≤ (1 + 14 * √d) / 4 * ℓ i →
+        dist x y ≤ (1 + 14 * √d) / 4 * (1 - ‖w‖) := by
+      intro i w hw hi
+      refine hxy.trans (hi.trans (mul_le_mul_of_nonneg_left ?_ hR))
+      exact (le_mul_of_one_le_left (hW.pos i).le h1).trans (hW.diam_le i w hw)
+    exact ⟨x, hx, y, hy, key j x hx (by linarith), key k y hy (by linarith)⟩
+  have hm : ∀ k, MeasurableSet (fatCube (a k) (ℓ k)) := fun k ↦
+    (isClosed_fatCube _ _).measurableSet
+  calc ∑' k, Λ (fatCube (a k) (ℓ k))
+      = ∫⁻ z, ∑' k, (fatCube (a k) (ℓ k)).indicator 1 z ∂Λ := by
+        rw [lintegral_tsum fun k ↦ (measurable_one.indicator (hm k)).aemeasurable]
+        exact tsum_congr fun k ↦ (lintegral_indicator_one (hm k)).symm
+    _ ≤ ∫⁻ _, (N : ℝ≥0∞) ∂Λ := by
+        refine lintegral_mono fun z ↦ ?_
+        have e : ∑' k, (fatCube (a k) (ℓ k)).indicator (1 : Space d → ℝ≥0∞) z =
+            ∑' _ : {j | z ∈ fatCube (a j) (ℓ j)}, (1 : ℝ≥0∞) := by
+          rw [tsum_subtype {j | z ∈ fatCube (a j) (ℓ j)} fun _ ↦ (1 : ℝ≥0∞)]
+          rfl
+        rw [e, ENNReal.tsum_set_one]
+        exact ENat.toENNReal_le.2 (hcount z)
+    _ < ∞ := by
+        rw [lintegral_const]
+        exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top N) (measure_lt_top _ _)
+
+/-- A cube near to a point of the set where the part of the potential coming from far away is at
+most `1 - δ` has capacity at most `C Λ(Q*) / (δ ℓ)`. -/
+private lemma capacity_inter_cube_le_of_limitMeasure (hd : 3 ≤ d) (hW : IsWhitney a ℓ)
+    {v : Space d → ℝ} {Λ : Measure (Space d)} (hΛ : IsLimitMeasure v Λ)
+    (h1 : ∀ x ∈ A, 1 ≤ v x) (k : ℕ) {δ : ℝ} (hδ : 0 < δ)
+    (hfar : ∀ x ∈ cube (a k) (ℓ k),
+      ∫ y, (1 - cubeCutoff (a k) (ℓ k) y) * quotientKernel d x y ∂Λ ≤ 1 - δ) :
+    capacity (A ∩ cube (a k) (ℓ k)) ≤
+      ENNReal.ofReal (4 * newtonConst d / δ / ℓ k) * Λ (fatCube (a k) (ℓ k)) := by
+  have hd0 : d ≠ 0 := by omega
+  have := hΛ.isFiniteMeasure
+  have hl := hW.pos k
+  have hc := newtonConst_pos hd
+  set χ := cubeCutoff (a k) (ℓ k)
+  have hfat : fatCube (a k) (ℓ k) ⊆ ball 0 1 := fun y hy ↦ by
+    have := (hW.half_le_one_sub_norm hd0 hy).1
+    rw [mem_ball_zero_iff]
+    linarith
+  have hnhds : ∀ᶠ y in 𝓝ˢ (cube (a k) (ℓ k)), χ y = 1 := by
+    have hsub : cube (a k) (ℓ k) ⊆ thickening (ℓ k / 8) (cube (a k) (ℓ k)) :=
+      self_subset_thickening (by positivity) _
+    filter_upwards [isOpen_thickening.mem_nhdsSet.2 hsub] with y hy
+    obtain ⟨z, hz, hyz⟩ := mem_thickening_iff.1 hy
+    exact cubeCutoff_eq_one hl ((infDist_le_dist_of_mem hz).trans hyz.le)
+  have hcap := hΛ.capacity_le (cube (a k) (ℓ k)) (A ∩ cube (a k) (ℓ k)) χ δ
+    (isCompact_cube _ _) inter_subset_right (hW.subset_ball k) (continuous_cubeCutoff _ _)
+    (cubeCutoff_nonneg _ _) (cubeCutoff_le_one _ _)
+    ((tsupport_cubeCutoff_subset hl).trans hfat) hnhds hδ (fun x hx ↦ h1 x hx.1) hfar
+  have hm : MeasurableSet (fatCube (a k) (ℓ k)) := (isClosed_fatCube _ _).measurableSet
+  have hint : ∫ y, χ y / (1 - ‖y‖) ∂Λ ≤ 2 / ℓ k * Λ.real (fatCube (a k) (ℓ k)) := by
+    have hpt : ∀ y, 0 ≤ χ y / (1 - ‖y‖) ∧
+        χ y / (1 - ‖y‖) ≤ (fatCube (a k) (ℓ k)).indicator (fun _ ↦ 2 / ℓ k) y := by
+      intro y
+      by_cases h0 : χ y = 0
+      · rw [h0, zero_div]
+        exact ⟨le_rfl, indicator_nonneg (fun _ _ ↦ by positivity) _⟩
+      have hy := mem_fatCube_of_cubeCutoff_ne_zero hl h0
+      have h2 := (hW.half_le_one_sub_norm hd0 hy).1
+      have h3 : 0 < 1 - ‖y‖ := by linarith
+      refine ⟨div_nonneg (cubeCutoff_nonneg _ _ _) h3.le, ?_⟩
+      rw [indicator_of_mem hy, div_le_div_iff₀ h3 hl]
+      have h4 : χ y ≤ 1 := cubeCutoff_le_one _ _ _
+      nlinarith
+    calc ∫ y, χ y / (1 - ‖y‖) ∂Λ
+        ≤ ∫ y, (fatCube (a k) (ℓ k)).indicator (fun _ ↦ 2 / ℓ k) y ∂Λ :=
+          integral_mono_of_nonneg (ae_of_all _ fun y ↦ (hpt y).1)
+            ((integrable_const _).indicator hm) (ae_of_all _ fun y ↦ (hpt y).2)
+      _ = 2 / ℓ k * Λ.real (fatCube (a k) (ℓ k)) := by
+          rw [integral_indicator_const _ hm, smul_eq_mul, mul_comm]
+  refine hcap.trans ?_
+  rw [← ofReal_measureReal (measure_ne_top Λ (fatCube (a k) (ℓ k))),
+    ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc 2 * newtonConst d / δ * ∫ y, χ y / (1 - ‖y‖) ∂Λ
+      ≤ 2 * newtonConst d / δ * (2 / ℓ k * Λ.real (fatCube (a k) (ℓ k))) := by gcongr
+    _ = _ := by ring
+
+/-- Almost every point where the boundary density is less than `1` lies in one of the sets where,
+for all the small cubes near to the point, the part of the potential coming from far away is at
+most `1 - 1 / (j + 1)`. -/
+private lemma ae_mem_iUnion_of_density_lt_one (hd : d ≠ 0) (hW : IsWhitney a ℓ)
+    {v : Space d → ℝ} {Λ : Measure (Space d)} (hΛ : IsLimitMeasure v Λ) (hd3 : 3 ≤ d) :
+    ∃ θ : sphere (0 : Space d) 1 → ℝ≥0,
+      (∀ T : Set (sphere (0 : Space d) 1), MeasurableSet T →
+        ∫⁻ τ in T, θ τ ∂volume.toSphere ≤ Λ (Subtype.val '' T)) ∧
+      ∀ᵐ τ : sphere (0 : Space d) 1 ∂volume.toSphere, θ τ < 1 → ∃ j m : ℕ,
+        ∀ k, ℓ k < 1 / (m + 1) →
+          infDist (τ : Space d) (cube (a k) (ℓ k)) ≤ 20 * √d * ℓ k → ∀ x ∈ cube (a k) (ℓ k),
+            ∫ y, (1 - cubeCutoff (a k) (ℓ k) y) * quotientKernel d x y ∂Λ ≤ 1 - 1 / (j + 1) := by
+  have h1d : (1 : ℝ) ≤ √d := Real.one_le_sqrt.2 (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hd)
+  have : (0 : ℝ) < √d := by linarith
+  obtain ⟨θ, -, hθ, hθae⟩ := hΛ.exists_density hd3
+  refine ⟨θ, hθ, ?_⟩
+  filter_upwards [hθae] with τ hτ hlt
+  have : (θ τ : ℝ) < 1 := by exact_mod_cast hlt
+  set ε : ℝ := (1 - θ τ) / 2 with hε
+  have hε0 : 0 < ε := by rw [hε]; linarith
+  obtain ⟨η, hη, H⟩ := hτ 21 (1 / (40 * √d)) ε (by positivity) hε0
+  obtain ⟨j, hj⟩ := exists_nat_one_div_lt hε0
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt (show (0 : ℝ) < η / (5 * √d) by positivity)
+  refine ⟨j, m, fun k hk hnear x hx ↦ ?_⟩
+  have hl := hW.pos k
+  have hx1 := hW.one_sub_norm_le hx
+  have hx2 := hW.diam_le k x hx
+  have hxη : 1 - ‖x‖ < η := by
+    have := hk.trans hm
+    rw [lt_div_iff₀ (by positivity)] at this
+    linarith
+  have hxτ : dist x τ ≤ 21 * (1 - ‖x‖) := by
+    obtain ⟨z, hz, hzd⟩ := (isCompact_cube (a k) (ℓ k)).exists_infDist_eq_dist
+      ⟨x, hx⟩ (τ : Space d)
+    have : dist (τ : Space d) z ≤ 20 * √d * ℓ k := hzd ▸ hnear
+    have h3 := dist_le_of_mem_cube hx hz
+    have h4 := dist_triangle_right x (τ : Space d) z
+    linarith
+  have hψ0 : ∀ y, 0 ≤ 1 - cubeCutoff (a k) (ℓ k) y := fun y ↦
+    sub_nonneg.2 (cubeCutoff_le_one _ _ _)
+  have hψ1 : ∀ y, 1 - cubeCutoff (a k) (ℓ k) y ≤ 1 := fun y ↦
+    sub_le_self _ (cubeCutoff_nonneg _ _ _)
+  have hψz : ∀ y, dist x y < 1 / (40 * √d) * (1 - ‖x‖) →
+      1 - cubeCutoff (a k) (ℓ k) y = 0 := by
+    intro y hy
+    have h2 : 1 / (40 * √d) * (1 - ‖x‖) ≤ ℓ k / 8 := by
+      rw [one_div_mul_eq_div, div_le_iff₀ (by positivity)]
+      linarith
+    have h3 : infDist y (cube (a k) (ℓ k)) ≤ ℓ k / 8 := by
+      refine (infDist_le_dist_of_mem hx).trans ?_
+      rw [dist_comm]
+      linarith
+    rw [cubeCutoff_eq_one hl h3, sub_self]
+  have hb := H x (hW.subset_ball k hx) hxη hxτ (fun y ↦ 1 - cubeCutoff (a k) (ℓ k) y)
+    (continuous_const.sub (continuous_cubeCutoff _ _)) hψ0 hψ1 hψz
+  refine hb.trans ?_
+  linarith
 
 /-- **Lemma 1, second half.** The Wiener-type series of an avoidable set is finite on a set of
 positive measure of the sphere. -/
 theorem Avoidable.wienerSeries_lt_top (hd : 3 ≤ d) (hW : IsWhitney a ℓ)
     (hcl : IsOpen (ball 0 1 \ A)) (h : Avoidable A) :
     (volume : Measure (Space d)).toSphere {τ | wienerSeries a ℓ A τ ≠ ∞} ≠ 0 := by
-  sorry
+  have hd0 : d ≠ 0 := by omega
+  have h1d : (1 : ℝ) ≤ √d := Real.one_le_sqrt.2 (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hd0)
+  have hsd : (0 : ℝ) < √d := by linarith
+  obtain ⟨v, hv, hv0, hv1, hvA, hvlt⟩ := h.exists_superharmonicOn hcl
+  obtain ⟨f, hf, hf0, hfs, hflim⟩ := hv.exists_tendsto_greenPotential hd hv0 hv1
+  obtain ⟨Λ, hΛ⟩ := exists_isLimitMeasure hd (fun n ↦ (hf n).continuous) hf0 hfs hflim
+  have := hΛ.isFiniteMeasure
+  obtain ⟨θ, hθ, hθae⟩ := ae_mem_iUnion_of_density_lt_one (a := a) (ℓ := ℓ) hd0 hW hΛ hd
+  have hθlt := hΛ.measure_density_lt_one_ne_zero hd hθ hvlt
+  set σ := (volume : Measure (Space d)).toSphere
+  set ρ : ℕ → sphere (0 : Space d) 1 → ℝ :=
+    fun k τ ↦ infDist (τ : Space d) (cube (a k) (ℓ k))
+  -- The sets `T(j, m)`.
+  set T : ℕ → ℕ → Set (sphere (0 : Space d) 1) := fun j m ↦
+    {τ | ∀ k, ℓ k < 1 / (m + 1) → ρ k τ ≤ 20 * √d * ℓ k → ∀ x ∈ cube (a k) (ℓ k),
+      ∫ y, (1 - cubeCutoff (a k) (ℓ k) y) * quotientKernel d x y ∂Λ ≤ 1 - 1 / (j + 1)}
+  have hcover : ∀ᵐ τ ∂σ, θ τ < 1 → τ ∈ ⋃ (j) (m), T j m := by
+    filter_upwards [hθae] with τ hτ hlt
+    obtain ⟨j, m, h2⟩ := hτ hlt
+    exact mem_iUnion₂.2 ⟨j, m, h2⟩
+  obtain ⟨j, m, hTpos⟩ : ∃ j m, σ (T j m) ≠ 0 := by
+    by_contra! hc
+    refine hθlt ?_
+    have h0 : σ (⋃ (j) (m), T j m) = 0 :=
+      measure_iUnion_null fun j ↦ measure_iUnion_null fun m ↦ hc j m
+    refine measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [hcover, measure_eq_zero_iff_ae_notMem.1 h0] with τ h2 h3 h4
+    exact h3 (h2 h4)
+  set S := T j m
+  set δ : ℝ := 1 / (j + 1)
+  have hδ0 : 0 < δ := by positivity
+  obtain ⟨C0, hC0⟩ := exists_lintegral_infDist_pow_le hd
+  have hc := newtonConst_pos hd
+  have hBig : {k | 1 / ((m : ℝ) + 1) ≤ ℓ k}.Finite := hW.finite_le_side (by positivity)
+  set Big : Set ℕ := {k | 1 / ((m : ℝ) + 1) ≤ ℓ k}
+  set S' : Set (Space d) := Subtype.val '' S
+  have hne : S'.Nonempty := (nonempty_of_measure_ne_zero hTpos).image _
+  set F : Set ℕ := {k | ∀ τ ∈ S', 20 * √d * ℓ k ≤ infDist τ (cube (a k) (ℓ k))}
+  set g : ℕ → ℝ≥0∞ := fun k ↦ ENNReal.ofReal (ℓ k ^ d / infDist (a k) S') with hg
+  set term : ℕ → sphere (0 : Space d) 1 → ℝ≥0∞ := fun k τ ↦
+    ENNReal.ofReal (ℓ k ^ 2 / ρ k τ ^ d) * capacity (A ∩ cube (a k) (ℓ k)) with hterm
+  have hρm : ∀ k, Measurable (ρ k) := fun k ↦
+    ((continuous_infDist_pt _).comp continuous_subtypeVal).measurable
+  have htm : ∀ k, Measurable (term k) := fun k ↦
+    (measurable_const.div ((hρm k).pow_const d)).ennreal_ofReal.mul_const _
+  have hcap : ∀ k, capacity (A ∩ cube (a k) (ℓ k)) < ∞ := fun k ↦
+    capacity_lt_top hd ((isCompact_cube _ _).isBounded.subset inter_subset_right)
+  -- The integral of one term over `S`, in terms of a lower bound for the distance to the cube.
+  have hint : ∀ k s, 0 < s → (∀ τ ∈ S, s ≤ ρ k τ) → ∫⁻ τ in S, term k τ ∂σ ≤
+      ENNReal.ofReal (ℓ k ^ 2) * (C0 * ENNReal.ofReal s⁻¹) *
+        capacity (A ∩ cube (a k) (ℓ k)) := by
+    intro k s hs hsS
+    have e : ∀ τ, term k τ = ENNReal.ofReal (ℓ k ^ 2) * ENNReal.ofReal ((ρ k τ ^ d)⁻¹) *
+        capacity (A ∩ cube (a k) (ℓ k)) := fun τ ↦ by
+      simp only [hterm, div_eq_mul_inv, ENNReal.ofReal_mul (sq_nonneg (ℓ k))]
+    have hm : Measurable fun τ ↦ ENNReal.ofReal ((ρ k τ ^ d)⁻¹) :=
+      ((hρm k).pow_const d).inv.ennreal_ofReal
+    simp only [e]
+    rw [lintegral_mul_const _ (hm.const_mul _), lintegral_const_mul _ hm]
+    gcongr
+    exact hC0 a ℓ hW S k s hs hsS
+  set K1 : ℝ≥0∞ := C0 * ENNReal.ofReal (4 * newtonConst d / δ) with hK1
+  set K2 : ℝ≥0∞ := C0 * ENNReal.ofReal (2 * √d ^ (d - 2)) with hK2
+  have hbound : ∀ k ∉ Big, ∫⁻ τ in S, term k τ ∂σ ≤
+      K1 * Λ (fatCube (a k) (ℓ k)) + K2 * F.indicator g k := by
+    intro k hk
+    have hl := hW.pos k
+    have hsl : 0 < √d * ℓ k := mul_pos hsd hl
+    by_cases hkF : k ∈ F
+    · refine le_add_left ?_
+      rw [indicator_of_mem hkF]
+      have hρk : ∀ τ ∈ S, 20 * √d * ℓ k ≤ ρ k τ := fun τ hτ ↦ hkF _ (mem_image_of_mem _ hτ)
+      set D := infDist (a k) S'
+      have hDlow : 20 * √d * ℓ k ≤ D := by
+        refine (le_infDist hne).2 ?_
+        rintro _ ⟨τ, hτ, rfl⟩
+        rw [dist_comm]
+        exact (hρk τ hτ).trans (infDist_le_dist_of_mem (corner_mem_cube (a k) (hW.pos k).le))
+      have hD0 : 0 < D := lt_of_lt_of_le (by linarith) hDlow
+      have hs : ∀ τ ∈ S, D / 2 ≤ ρ k τ := by
+        intro τ hτ
+        obtain ⟨z, hz, hzd⟩ := (isCompact_cube (a k) (ℓ k)).exists_infDist_eq_dist
+          ⟨_, corner_mem_cube (a k) (hW.pos k).le⟩ (τ : Space d)
+        have h2 : D ≤ dist (a k) τ := infDist_le_dist_of_mem (mem_image_of_mem _ hτ)
+        have h3 := dist_le_of_mem_cube (corner_mem_cube (a k) (hW.pos k).le) hz
+        have h4 := dist_triangle_right (a k) (τ : Space d) z
+        have h5 := hρk τ hτ
+        have : ρ k τ = dist (τ : Space d) z := hzd
+        linarith
+      have hcapQ : capacity (A ∩ cube (a k) (ℓ k)) ≤
+          ENNReal.ofReal ((√d * ℓ k) ^ (d - 2)) := by
+        rw [← capacity_closedBall hd hsl.le (a k)]
+        exact capacity_mono fun y hy ↦
+          dist_le_of_mem_cube hy.2 (corner_mem_cube (a k) (hW.pos k).le)
+      refine (hint k _ (by positivity) hs).trans ?_
+      calc _ ≤ ENNReal.ofReal (ℓ k ^ 2) * (C0 * ENNReal.ofReal (D / 2)⁻¹) *
+            ENNReal.ofReal ((√d * ℓ k) ^ (d - 2)) := by gcongr
+        _ = K2 * g k := by
+          have e : ℓ k ^ 2 * (D / 2)⁻¹ * (√d * ℓ k) ^ (d - 2) =
+              2 * √d ^ (d - 2) * (ℓ k ^ d / D) := by
+            have h2 : ℓ k ^ d = ℓ k ^ (d - 2) * ℓ k ^ 2 := by
+              rw [← pow_add, Nat.sub_add_cancel (by omega : 2 ≤ d)]
+            rw [h2, mul_pow]
+            field_simp
+          have e' := congrArg ENNReal.ofReal e
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+            ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 * √d ^ (d - 2))] at e'
+          simp only [hK2, hg]
+          rw [mul_assoc (C0 : ℝ≥0∞), ← e']
+          ring
+    · refine le_add_right ?_
+      obtain ⟨τ, hτS, hτ⟩ : ∃ τ ∈ S, ρ k τ < 20 * √d * ℓ k := by
+        by_contra! hc'
+        refine hkF ?_
+        rintro _ ⟨τ, hτ, rfl⟩
+        exact hc' τ hτ
+      have hcapQ := capacity_inter_cube_le_of_limitMeasure hd hW hΛ
+        (fun x hx ↦ (hvA x hx).ge) k hδ0 (hτS k (not_le.1 hk) hτ.le)
+      refine (hint k _ hsl fun τ _ ↦ hW.le_infDist k τ).trans ?_
+      calc _ ≤ ENNReal.ofReal (ℓ k ^ 2) * (C0 * ENNReal.ofReal (√d * ℓ k)⁻¹) *
+            (ENNReal.ofReal (4 * newtonConst d / δ / ℓ k) * Λ (fatCube (a k) (ℓ k))) := by
+            gcongr
+        _ ≤ K1 * Λ (fatCube (a k) (ℓ k)) := by
+          have e : ℓ k ^ 2 * (√d * ℓ k)⁻¹ * (4 * newtonConst d / δ / ℓ k) ≤
+              4 * newtonConst d / δ := by
+            have h2 : ℓ k ^ 2 * (√d * ℓ k)⁻¹ * (4 * newtonConst d / δ / ℓ k) =
+                4 * newtonConst d / δ / √d := by
+              field_simp
+            rw [h2]
+            exact div_le_self (by positivity) h1d
+          have e' := ENNReal.ofReal_le_ofReal e
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)] at e'
+          calc _ = C0 * (ENNReal.ofReal (ℓ k ^ 2) * ENNReal.ofReal (√d * ℓ k)⁻¹ *
+                ENNReal.ofReal (4 * newtonConst d / δ / ℓ k)) * Λ (fatCube (a k) (ℓ k)) := by
+                ring
+            _ ≤ _ := by rw [hK1]; gcongr
+  -- The series without the large cubes is integrable on `S`.
+  set W' : sphere (0 : Space d) 1 → ℝ≥0∞ := fun τ ↦ ∑' k, Bigᶜ.indicator (term · τ) k with hW'
+  have hW'm : ∀ k, Measurable fun τ ↦ Bigᶜ.indicator (term · τ) k := fun k ↦ by
+    by_cases hk : k ∈ Bigᶜ
+    · simp only [indicator_of_mem hk]
+      exact htm k
+    · simp only [indicator_of_notMem hk]
+      exact measurable_const
+  have hW'int : ∫⁻ τ in S, W' τ ∂σ ≠ ∞ := by
+    have hle : ∀ k, ∫⁻ τ in S, Bigᶜ.indicator (term · τ) k ∂σ ≤
+        K1 * Λ (fatCube (a k) (ℓ k)) + K2 * F.indicator g k := by
+      intro k
+      by_cases hk : k ∈ Bigᶜ
+      · simp only [indicator_of_mem hk]
+        exact hbound k hk
+      · simp [indicator_of_notMem hk]
+    refine ne_top_of_le_ne_top ?_ (((lintegral_tsum fun k ↦ (hW'm k).aemeasurable).trans_le
+      (tsum_le_tsum hle)))
+    rw [Summable.tsum_add CompleteLattice.summable CompleteLattice.summable, ENNReal.tsum_mul_left,
+      ENNReal.tsum_mul_left, ← tsum_subtype F g]
+    have hK1' : K1 ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top
+    have hK2' : K2 ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top
+    exact ENNReal.add_ne_top.2
+      ⟨ENNReal.mul_ne_top hK1' (tsum_measure_fatCube_lt_top hd0 hW Λ).ne,
+        ENNReal.mul_ne_top hK2' (tsum_far_cubes_lt_top hd hW hne).ne⟩
+  have hae : ∀ᵐ τ ∂σ.restrict S, wienerSeries a ℓ A τ ≠ ∞ := by
+    filter_upwards [ae_lt_top (Measurable.tsum hW'm) hW'int] with τ hτ
+    set B : ℕ → ℝ≥0∞ := fun k ↦
+      ENNReal.ofReal (ℓ k ^ 2 / (√d * ℓ k) ^ d) * capacity (A ∩ cube (a k) (ℓ k))
+    have hBsum : ∑' k, Big.indicator B k ≠ ∞ := by
+      rw [tsum_eq_sum (s := hBig.toFinset) fun k hk ↦
+        indicator_of_notMem (by simpa using hk) _]
+      refine ENNReal.sum_ne_top.2 fun k _ ↦ ne_top_of_le_ne_top ?_ (indicator_le_self _ _ _)
+      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hcap k).ne
+    have hle : wienerSeries a ℓ A τ ≤ ∑' k, Big.indicator B k + W' τ := by
+      rw [hW', ← Summable.tsum_add CompleteLattice.summable CompleteLattice.summable]
+      refine tsum_le_tsum fun k ↦ ?_
+      by_cases hk : k ∈ Big
+      · rw [indicator_of_mem hk]
+        refine le_add_right (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
+        have hsl : 0 < √d * ℓ k := mul_pos hsd (hW.pos k)
+        gcongr
+        exact hW.le_infDist k τ
+      · rw [indicator_of_mem (show k ∈ Bigᶜ from hk)]
+        exact le_add_left le_rfl
+    exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hBsum, hτ.ne⟩) hle
+  intro h0
+  have h1 : ∀ᵐ τ ∂σ.restrict S, ¬wienerSeries a ℓ A τ ≠ ∞ :=
+    ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 h0)
+  have h2 : ∀ᵐ _ ∂σ.restrict S, False := by
+    filter_upwards [hae, h1] with _ h3 h4 using h4 h3
+  exact hTpos (Measure.restrict_eq_zero.1
+    (ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 h2)))
 
 /-- **Lemma 1.** A relatively closed subset `A` of the unit ball is avoidable if and only if
 `W(A, τ) < ∞` for a set of points `τ` of positive measure on the sphere. -/
