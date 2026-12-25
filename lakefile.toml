@@ -11,7 +11,7 @@ relaxedAutoImplicit = false
 [[require]]
 name = "AnalysisToolkit"
 git = "https://github.com/joaquimortega/AnalysisToolkit"
-rev = "v0.3.0"
+rev = "v0.4.0"
 
 [[lean_lib]]
 name = "PercolationDiffusion"

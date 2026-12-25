@@ -7,10 +7,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "51552efb19c313e84e129755603df179d9250091",
+   "rev": "57488c6d6fb302ebda421bf568720b5aa5308195",
    "name": "AnalysisToolkit",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "v0.3.0",
+   "inputRev": "v0.4.0",
    "inherited": false,
    "configFile": "lakefile.toml"
   },

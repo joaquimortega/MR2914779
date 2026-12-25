@@ -19,7 +19,7 @@ sphere; its mollifications are Green potentials. Blueprint: `blueprint/M04_Green
 
 @[expose] public noncomputable section
 
-open Filter MeasureTheory Metric Set TauCeti InnerProductSpace
+open Filter MeasureTheory Metric Set TauCeti InnerProductSpace Laplacian
 open scoped ENNReal NNReal Topology ContDiff
 
 namespace PD
