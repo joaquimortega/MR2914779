@@ -36,3 +36,11 @@ Notation `δ(x) = 1-|x|`.
 
 ## `proposition1`
 `𝔼W = ∑ₖ(ℓₖ²/ρₖ^d)𝔼cap(A∩Qₖ)` (`lintegral_tsum`, a.e. measurable terms). `balayage = ∑ₖ∫_{Qₖ}(1-|x|²)²|x-τ|^(-d)φ^mν dx` (`lintegral_ball_eq_tsum` with `μ = volume`). On `Qₖ`: `(1-|x|²)²|x-τ|^(-d) ~ ℓₖ²ρₖ^(-d)` (`weight_comparable`), `φ ~ φ(xₖ)`; so the `k`-th integral `~ ℓₖ²ρₖ^(-d)φ(xₖ)^mμ(Qₖ)`, with `xₖ = aₖ`. Lemma 3 term by term.
+
+## Implementation notes (`CubeEstimate.lean`)
+* `κ = min(4^(-m), σ_d(4√d)^(-d), (σ_d2^d)^(-m/2))`: the factor `1` is not needed, and the third term needs no power of `d`
+  because the scaled radius is at most `ρ/s`.
+* The case `ν₀ = 0` of the lower bound is not treated separately.
+* NOTEBOOK: in the lower bound the paper takes for the number `N` of subdivisions the integer part of a quantity that can be
+  smaller than `1`, and then there is no cube `Q''`. Here the small balls have radius `ηφ₀`, where `η ≤ 1` depends only on the
+  constants of the statement.

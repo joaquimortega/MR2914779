@@ -34,7 +34,16 @@ def hatSet (D : Set (Space d)) (φ : Space d → ℝ) (Q : Set (Space d)) : Set 
 /-- `Q̂` is measurable for compact `Q`. -/
 theorem measurableSet_hatSet (hD : MeasurableSet D) (hφ : Measurable φ) (hQ : IsCompact Q) :
     MeasurableSet (hatSet D φ Q) := by
-  sorry
+  rcases Q.eq_empty_or_nonempty with rfl | hne
+  · simp [hatSet]
+  have h : hatSet D φ Q = D ∩ {p | infDist p Q ≤ φ p} := by
+    ext p
+    refine and_congr_right fun _ ↦ ⟨fun ⟨q, hq, hqQ⟩ ↦ ?_, fun hp ↦ ?_⟩
+    · exact (infDist_le_dist_of_mem hqQ).trans (mem_closedBall'.1 hq)
+    · obtain ⟨q, hqQ, hq⟩ := hQ.exists_infDist_eq_dist hne p
+      exact ⟨q, mem_closedBall'.2 (hq ▸ hp), hqQ⟩
+  rw [h]
+  exact hD.inter (measurableSet_le measurable_infDist hφ)
 
 /-- A countable family of open sets that computes the capacity of all compact sets. -/
 def capacityBasis (d : ℕ) : ℕ → Set (Space d) :=
@@ -47,10 +56,18 @@ def capFunctional (D : Set (Space d)) (φ : Space d → ℝ) (Q : Set (Space d))
     (ξ : Measure (Space d)) : ℝ≥0∞ :=
   ⨅ (n : ℕ) (_ : ξ (hatSet D φ (Q \ capacityBasis d n)) = 0), capacity (capacityBasis d n)
 
+private theorem isOpen_capacityBasis (n : ℕ) : IsOpen (capacityBasis d n) :=
+  (exists_countable_isOpen_capacity d).choose_spec.1 n
+
 /-- `capFunctional` is measurable. -/
 theorem measurable_capFunctional (hD : MeasurableSet D) (hφ : Measurable φ) (hQ : IsCompact Q) :
     Measurable (capFunctional D φ Q) := by
-  sorry
+  refine Measurable.iInf fun n ↦ ?_
+  have hE : MeasurableSet (hatSet D φ (Q \ capacityBasis d n)) :=
+    measurableSet_hatSet hD hφ (hQ.diff (isOpen_capacityBasis n))
+  simp only [iInf_eq_if]
+  exact Measurable.ite (Measure.measurable_coe hE (measurableSet_singleton 0))
+    measurable_const measurable_const
 
 /-- `capFunctional` depends only on the restriction of the realisation to `Q̂`. -/
 theorem capFunctional_restrict_hatSet (D : Set (Space d)) (φ : Space d → ℝ) (Q : Set (Space d))
@@ -68,7 +85,40 @@ theorem capFunctional_eq_capacity (hD : MeasurableSet D) (hφ : Measurable φ) (
     {K : Set (Space d)} (hK : IsCompact K) (hKD : K ⊆ D) (hQK : hatSet D φ Q ⊆ K)
     (hξ : IsRegularIn D ξ) :
     capFunctional D φ Q ξ = capacity (archipelago D φ ξ ∩ Q) := by
-  sorry
+  apply le_antisymm
+  · have hf : {p ∈ hatSet D φ Q | ξ {p} ≠ 0}.Finite :=
+      (hξ.finite_atoms K hKD hK).subset fun p hp ↦ ⟨hQK hp.1, hp.2⟩
+    have hA : archipelago D φ ξ ∩ Q =
+        ⋃ p ∈ {p ∈ hatSet D φ Q | ξ {p} ≠ 0}, closedBall p (φ p) ∩ Q := by
+      ext x
+      simp only [archipelago, mem_inter_iff, mem_iUnion, exists_prop]
+      constructor
+      · rintro ⟨⟨p, ⟨hpD, hp⟩, hxp⟩, hxQ⟩
+        exact ⟨p, ⟨⟨hpD, x, hxp, hxQ⟩, hp⟩, hxp, hxQ⟩
+      · rintro ⟨p, ⟨hpQ, hp⟩, hxp, hxQ⟩
+        exact ⟨⟨p, ⟨hpQ.1, hp⟩, hxp⟩, hxQ⟩
+    have hAc : IsCompact (archipelago D φ ξ ∩ Q) := by
+      rw [hA]
+      exact hf.isCompact_biUnion fun p _ ↦ hQ.inter_left isClosed_closedBall
+    refine le_of_forall_gt_imp_ge_of_dense fun t ht ↦ ?_
+    obtain ⟨n, hn, hnt⟩ :=
+      (exists_countable_isOpen_capacity d).choose_spec.2 _ hAc t ht
+    have h0 : ξ (hatSet D φ (Q \ capacityBasis d n)) = 0 := by
+      refine hξ.apply_eq_zero _
+        (measurableSet_hatSet hD hφ (hQ.diff (isOpen_capacityBasis n))) fun p hp ↦ ?_
+      by_contra hp0
+      obtain ⟨hpD, x, hxp, hxQ, hxn⟩ := hp
+      refine hxn (hn ⟨?_, hxQ⟩)
+      simp only [archipelago, mem_iUnion, exists_prop]
+      exact ⟨p, ⟨hpD, hp0⟩, hxp⟩
+    exact (iInf₂_le n h0).trans hnt.le
+  · refine le_iInf₂ fun n hn ↦ capacity_mono ?_
+    rintro x ⟨hx, hxQ⟩
+    simp only [archipelago, mem_iUnion, exists_prop] at hx
+    obtain ⟨p, ⟨hpD, hp⟩, hxp⟩ := hx
+    by_contra hxn
+    have hpE : p ∈ hatSet D φ (Q \ capacityBasis d n) := ⟨hpD, x, hxp, hxQ, hxn⟩
+    exact hp (measure_mono_null (singleton_subset_iff.2 hpE) hn)
 
 /-- The number of balls does not matter for the upper bound: `cap (A_𝒫 ∩ Q)` is at most the sum of
 `φ(p)^(d-2)` over the points `p` in `Q̂`. -/
