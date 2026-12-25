@@ -445,7 +445,7 @@ section
 
 open Filter MeasureTheory Metric Set TauCeti InnerProductSpace Laplacian
 
-open scoped ENNReal NNReal Topology Convolution
+open scoped ENNReal NNReal Topology Convolution Pointwise
 
 namespace PD
 
