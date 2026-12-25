@@ -68,11 +68,17 @@ Hence `W < ∞` a.e. on `T`, which has positive measure.
 *Remark.* `∑ₖℓₖGνₖ(y) ≤ C(1-|y|)` is false (logarithm: `A = {|y| ≤ 1-ε}` has `∫W ~ log(1/ε)`), so some differentiation theorem or maximal function is needed.
 
 ## Implementation notes
-* The next four points are about `LimitMeasure.lean`.
+* Part 2 (`LimitMeasure.lean`, `BoundaryDensity.lean`): the points up to the one on Parts 1 and 3.
 * `capacity_le`: uniformity on `Q` follows from joint continuity of `(1-χ(y))K(x,y)` on `Q × closedBall`, with a finite net taken in `Q` instead of the compactness of the image in `C(closedBall)`.
+  The steps are private lemmas: `continuousOn_cut_mul_kernel_prod`, `eventually_forall_integral_mul_le` (finite net), `capacity_le_of_le_greenPotential` (one density), `continuousOn_div_one_sub_norm`.
 * `measure_singleton`: the bump is the tent `max 0 (1 - 2|y-x|/|x'-x|)`.
 * The hypothesis `χ ≤ 1` of the field `IsLimitMeasure.capacity_le` is not used in its proof.
 * Extra import: `TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution` (`locallyIntegrable_newtonianKernel`).
+* Public lemmas not listed above: `continuousOn_cut_mul_kernel`, `mul_quotientKernel_nonneg`, `integrable_of_continuousOn_ball` (used in both files).
+* The bounds for the surface measure of small balls are those of AnalysisToolkit.
+* SIMPLIFICATION: in `tendsto_lintegral_kernel` the dyadic shells are not cut at a radius `r₀` depending on `ε`. The kernel is bounded by a whole dyadic series (`lintegral_kernel_le_tsum`), and dominated convergence for series replaces the estimate with `ε`.
+* In `exists_density` the Lebesgue points come from `VitaliFamily.ae_tendsto_average_norm_sub`, not from rational approximation. The kernel lemma is applied separately to the singular part and to `|θ' - θ(τ)| σ'`; the estimate of the absolutely continuous part is `lintegral_withDensity_le_add`.
+* The bound in `exists_density` is proved with lower Lebesgue integrals, so that no measurability of the quotient kernel is needed there.
 * Parts 1 and 3 (`LemmaOneIf.lean`, `LemmaOne.lean`):
   - `exists_density_of_capacity_lt`: evenness of the bump is not used (only its support); the potential of the mollification is computed by translation and Tonelli.
   - SIMPLIFICATION (`Avoidable.wienerSeries_lt_top`): neither the measurability of `T(j,m)` nor a compact subset of it is needed. `σ` is applied to `T = T(j,m)` as an outer measure; `W < ∞` a.e. for `σ.restrict T`, and `σ T ≠ 0` gives the claim.

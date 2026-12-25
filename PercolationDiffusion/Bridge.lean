@@ -12,7 +12,10 @@ public import PercolationDiffusion.Superharmonic
 
 A relatively closed subset `A` of the unit ball is avoidable if and only if there is a continuous
 superharmonic function on the *whole* ball with values in `[0, 1]`, equal to `1` on `A` and less
-than `1` somewhere. Blueprint: `blueprint/M01_Bridge.md`.
+than `1` somewhere. One direction truncates an upper function of the Perron family by `1` and
+extends it by `1` on `A`; the other restricts the function to `𝔹 \ A`, where it is an upper
+function. This is the form of avoidability used in Carroll, O'Donovan and Ortega-Cerdà, *On Lundh's
+percolation diffusion* (p. 1990). Blueprint: `blueprint/M01_Bridge.md`.
 -/
 
 @[expose] public noncomputable section

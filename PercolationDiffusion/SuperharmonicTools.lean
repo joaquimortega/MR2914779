@@ -8,14 +8,20 @@ module
 public import PercolationDiffusion.Superharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Superharmonic functions: averages, sums and dilations
 
 The definition of `PD.SuperharmonicOn` asks for the super-mean-value property on small balls only.
-Here it is proved for all spheres and balls whose closed ball lies in the open set; it follows that
-locally uniformly convergent series of superharmonic functions are superharmonic.
+Here a continuous superharmonic function is compared with the harmonic function with the same values
+on any sphere whose closed ball lies in the open set. It follows that the super-mean-value property
+holds on all such spheres and balls, that locally uniformly convergent series of superharmonic
+functions are superharmonic, and that dilations preserve superharmonicity. These facts are used for
+Lemma 1 of Carroll, O'Donovan and Ortega-Cerdà, *On Lundh's percolation diffusion* (p. 1992).
 Blueprint: `blueprint/M01_Bridge.md`.
 -/
 
@@ -28,33 +34,42 @@ namespace PD
 
 variable {d : ℕ} {U : Set (Space d)} {v : Space d → ℝ} {x : Space d} {s : ℝ}
 
+/-- On a ball whose closed ball lies in `U`, a superharmonic function on `U` is at least the
+harmonic function with the same values on the sphere. -/
+theorem SuperharmonicOn.exists_harmonicOnNhd_ball_le (hd : d ≠ 0) (hv : SuperharmonicOn v U)
+    (hs : 0 < s) (hU : closedBall x s ⊆ U) :
+    ∃ H : Space d → ℝ, HarmonicOnNhd H (ball x s) ∧ ContinuousOn H (closedBall x s) ∧
+      EqOn H v (sphere x s) ∧ ∀ y ∈ ball x s, H y ≤ v y := by
+  obtain ⟨H, hH, hHc, hHv⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
+    (c := x) (r := s) (hv.continuousOn.mono (sphere_subset_closedBall.trans hU))
+  have hfr : frontier (ball x s) = sphere x s := frontier_ball x hs.ne'
+  exact ⟨H, hH, hHc, hHv,
+    (hv.mono (ball_subset_closedBall.trans hU)).le_of_frontier_of_continuousWithinAt hd
+      isOpen_ball isBounded_ball hH
+      (fun z hz ↦ (hHc z (sphere_subset_closedBall (hfr ▸ hz))).mono ball_subset_closedBall)
+      (fun z hz ↦ ((hv.continuousOn.mono hU) z (sphere_subset_closedBall (hfr ▸ hz))).mono
+        ball_subset_closedBall)
+      (fun z hz ↦ (hHv (hfr ▸ hz)).le)⟩
+
 /-- The mean of a superharmonic function on a sphere is at most its value at the centre. -/
 theorem SuperharmonicOn.integral_sphere_le_of_closedBall (hd : d ≠ 0) (hv : SuperharmonicOn v U)
     (hs : 0 < s) (hU : closedBall x s ⊆ U) :
     ∫ θ : sphere (0 : Space d) 1, v (x + s • (θ : Space d)) ∂volume.toSphere ≤
       (volume : Measure (Space d)).toSphere.real univ * v x := by
-  obtain ⟨H, hH, hHc, hHv⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
-    (c := x) (r := s) (hv.continuousOn.mono (sphere_subset_closedBall.trans hU))
-  have hfr : frontier (ball x s) = sphere x s := frontier_ball x hs.ne'
-  have hle := (hv.mono (ball_subset_closedBall.trans hU)).le_of_frontier_of_continuousWithinAt hd
-    isOpen_ball isBounded_ball hH
-    (fun z hz ↦ (hHc z (sphere_subset_closedBall (hfr ▸ hz))).mono ball_subset_closedBall)
-    (fun z hz ↦ ((hv.continuousOn.mono hU) z (sphere_subset_closedBall (hfr ▸ hz))).mono
-      ball_subset_closedBall)
-    (fun z hz ↦ (hHv (hfr ▸ hz)).le) x (mem_ball_self hs)
+  obtain ⟨H, hH, hHc, hHv, hle⟩ := hv.exists_harmonicOnNhd_ball_le hd hs hU
   have hm := hH.integral_toSphere_eq_of_continuousOn (μ := volume) hHc hs
   rw [smul_eq_mul] at hm
   have hsp : ∀ θ : sphere (0 : Space d) 1, H (x + s • (θ : Space d)) = v (x + s • (θ : Space d)) :=
     fun θ ↦ hHv (by simp [norm_smul, abs_of_pos hs])
   simp_rw [hsp] at hm
   rw [hm]
-  exact mul_le_mul_of_nonneg_left hle measureReal_nonneg
+  exact mul_le_mul_of_nonneg_left (hle x (mem_ball_self hs)) measureReal_nonneg
 
-/-- The average of a superharmonic function on a ball is at most its value at the centre. -/
-theorem SuperharmonicOn.setAverage_ball_le (hd : d ≠ 0) (hv : SuperharmonicOn v U) (hs : 0 < s)
-    (hU : closedBall x s ⊆ U) : ⨍ y in ball x s, v y ≤ v x := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+/-- The integral of a superharmonic function over a ball is at most the volume of the ball times
+its value at the centre. -/
+theorem SuperharmonicOn.setIntegral_ball_le (hd : d ≠ 0) (hv : SuperharmonicOn v U)
+    (hU : closedBall x s ⊆ U) : ∫ y in ball x s, v y ≤ volume.real (ball x s) * v x := by
+  have : NeZero d := ⟨hd⟩
   have hc : ContinuousOn (fun y ↦ v (x + y)) (closedBall 0 s) :=
     (hv.continuousOn.mono hU).comp (by fun_prop) fun y hy ↦ by simpa using hy
   have hi : IntegrableOn (fun y ↦ v (x + y)) (ball 0 s) :=
@@ -62,11 +77,7 @@ theorem SuperharmonicOn.setAverage_ball_le (hd : d ≠ 0) (hv : SuperharmonicOn 
   have hic : IntegrableOn (fun _ : Space d ↦ v x) (ball 0 s) :=
     integrableOn_const measure_ball_lt_top.ne
   have hT : ∫ y in ball x s, v y = ∫ y in ball (0 : Space d) s, v (x + y) := by
-    have h := (measurePreserving_add_left volume x).setIntegral_preimage_emb
-      (measurableEmbedding_addLeft x) v (ball x s)
-    rw [← h]
-    congr 2
-    ext y; simp
+    simp only [setIntegral_ball_eq_setIntegral_ball_zero_add v x, add_comm x]
   have h1 := setIntegral_ball_zero_eq_integral_Ioo (μ := volume) hi
   have h2 := setIntegral_ball_zero_eq_integral_Ioo (μ := volume) hic
   have hi1 : IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ (Space d) - 1) •
@@ -77,21 +88,22 @@ theorem SuperharmonicOn.setAverage_ball_le (hd : d ≠ 0) (hv : SuperharmonicOn 
   have hi2 : IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ (Space d) - 1) •
       ∫ _ : sphere (0 : Space d) 1, v x ∂volume.toSphere) (Ioo 0 s) :=
     (((continuous_pow _).smul continuous_const).integrableOn_Icc).mono_set Ioo_subset_Icc_self
-  have hle : ∫ y in ball x s, v y ≤ ∫ _ in ball (0 : Space d) s, v x := by
-    rw [hT]
-    refine h1.trans_le (le_trans ?_ h2.ge)
-    refine setIntegral_mono_on hi1 hi2 measurableSet_Ioo fun r hr ↦ ?_
-    refine smul_le_smul_of_nonneg_left ?_ (pow_nonneg hr.1.le _)
-    rw [integral_const, smul_eq_mul]
-    exact hv.integral_sphere_le_of_closedBall hd hr.1
-      ((closedBall_subset_closedBall hr.2.le).trans hU)
-  have hvol : volume.real (ball (0 : Space d) s) = volume.real (ball x s) := by
-    simp only [measureReal_def, Measure.addHaar_ball_center]
-  have hpos : 0 < volume.real (ball x s) :=
-    ENNReal.toReal_pos (measure_ball_pos volume x hs).ne' measure_ball_lt_top.ne
-  rw [setIntegral_const, hvol, smul_eq_mul] at hle
-  rw [setAverage_eq, smul_eq_mul, inv_mul_le_iff₀ hpos]
-  exact hle
+  calc ∫ y in ball x s, v y ≤ ∫ _ in ball (0 : Space d) s, v x := by
+        rw [hT]
+        refine h1.trans_le (le_trans ?_ h2.ge)
+        refine setIntegral_mono_on hi1 hi2 measurableSet_Ioo fun r hr ↦ ?_
+        refine smul_le_smul_of_nonneg_left ?_ (pow_nonneg hr.1.le _)
+        rw [integral_const, smul_eq_mul]
+        exact hv.integral_sphere_le_of_closedBall hd hr.1
+          ((closedBall_subset_closedBall hr.2.le).trans hU)
+    _ = volume.real (ball x s) * v x := by
+        rw [setIntegral_const, smul_eq_mul, Measure.addHaar_real_ball_center volume x]
+
+/-- The average of a superharmonic function on a ball is at most its value at the centre. -/
+theorem SuperharmonicOn.setAverage_ball_le (hd : d ≠ 0) (hv : SuperharmonicOn v U) (hs : 0 < s)
+    (hU : closedBall x s ⊆ U) : ⨍ y in ball x s, v y ≤ v x := by
+  rw [setAverage_eq, smul_eq_mul, inv_mul_le_iff₀ (measureReal_ball_pos volume x hs)]
+  exact hv.setIntegral_ball_le hd hU
 
 /-- The sum of a locally uniformly convergent series of superharmonic functions is
 superharmonic. -/
@@ -133,13 +145,8 @@ theorem SuperharmonicOn.comp_smul (hv : SuperharmonicOn v univ) {R : ℝ} (hR : 
     SuperharmonicOn (fun x ↦ v (R • x)) univ := by
   refine ⟨(continuousOn_univ.1 hv.continuousOn |>.comp (continuous_const_smul R)).continuousOn,
     fun x _ ↦ ?_⟩
-  have ht : Tendsto (fun s : ℝ ↦ R * s) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have : Tendsto (fun s : ℝ ↦ R * s) (𝓝 0) (𝓝 (R * 0)) := (continuous_const_mul R).tendsto 0
-      rw [mul_zero] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with s hs using mul_pos hR hs
-  filter_upwards [ht.eventually (hv.setAverage_le (R • x) (mem_univ _))] with s hs
+  filter_upwards [(tendsto_const_mul_nhdsGT_zero hR).eventually
+    (hv.setAverage_le (R • x) (mem_univ _))] with s hs
   refine le_trans (le_of_eq ?_) hs
   have hb : R • ball x s = ball (R • x) (R * s) := by
     rw [_root_.smul_ball hR.ne', Real.norm_of_nonneg hR.le]

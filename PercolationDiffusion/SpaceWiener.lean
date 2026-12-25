@@ -541,32 +541,6 @@ private theorem cut_mul_quotientKernel_nonneg (hd : 3 ≤ d) {ψ : Space d → �
   · simp only [← hy, hψx, zero_mul, le_refl]
   exact mul_nonneg h0 (quotientKernel_nonneg hd hx hy)
 
-/-- A multiple of the quotient kernel by a cut-off which vanishes near the pole is continuous on
-the closed ball. -/
-private theorem continuousOn_cut_mul_kernel (hd : 3 ≤ d) {ψ : Space d → ℝ} (hψ : Continuous ψ)
-    {x : Space d} (hx : ‖x‖ < 1) (h : ∀ᶠ y in 𝓝 x, ψ y = 0) :
-    ContinuousOn (fun y ↦ ψ y * quotientKernel d x y) (closedBall 0 1) := by
-  intro y hy
-  by_cases hxy : y = x
-  · subst hxy
-    have h0 : (fun z ↦ ψ z * quotientKernel d y z) =ᶠ[𝓝 y] fun _ ↦ 0 := by
-      filter_upwards [h] with z hz
-      simp [hz]
-    exact (continuousAt_const.congr h0.symm).continuousWithinAt
-  refine hψ.continuousWithinAt.mul ?_
-  have hK : ContinuousWithinAt (fun z ↦ quotientKernel d x z) (closedBall 0 1 ∩ {x}ᶜ) y := by
-    refine ((continuousOn_quotientKernel hd) (x, y)
-      ⟨hx, mem_closedBall_zero_iff.1 hy, Ne.symm hxy⟩).comp
-      (continuousWithinAt_const.prodMk continuousWithinAt_id) fun z hz ↦ ?_
-    exact ⟨hx, mem_closedBall_zero_iff.1 hz.1, Ne.symm hz.2⟩
-  exact (continuousWithinAt_inter (isOpen_compl_singleton.mem_nhds hxy)).1 hK
-
-private theorem integrable_of_continuousOn_ball {Λ : Measure (Space d)} [IsFiniteMeasure Λ]
-    (hΛ : Λ (closedBall 0 1)ᶜ = 0) {g : Space d → ℝ} (hg : ContinuousOn g (closedBall 0 1)) :
-    Integrable g Λ := by
-  have h : IntegrableOn g (closedBall 0 1) Λ := hg.integrableOn_compact (isCompact_closedBall 0 1)
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hΛ)] at h
-
 private theorem continuous_cubeCutoff (a : Space d) (ℓ : ℝ) : Continuous (cubeCutoff a ℓ) := by
   have := continuous_infDist_pt (cube a ℓ)
   unfold cubeCutoff; fun_prop

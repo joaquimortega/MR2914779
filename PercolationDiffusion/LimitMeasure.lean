@@ -6,25 +6,19 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PercolationDiffusion.Green
-public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 
 /-!
 # A superharmonic function and its limit measure
 
-From the Green potentials `G fₙ → v` of `GreenApprox.lean` one gets a finite measure `Λ` on the
-closed ball, a weak limit of `(1 - |y|) fₙ(y) dy`. It plays the role of the Riesz measure of `v` and
-of its boundary measure at the same time. This file constructs `Λ` and gives the two properties
-that Lemma 1 needs: an upper bound for the kernel integrals, and a bound for capacities.
+Let Green potentials `G fₙ` of nonnegative densities converge to `v`, locally uniformly in the
+ball (`GreenApprox.lean` provides such `fₙ` for superharmonic `v` with values in `[0, 1]`). The
+measures `(1 - |y|) fₙ(y) dy` have bounded mass, so they have a weak limit `Λ` on the closed ball.
+It plays the role of the Riesz measure of `v` and of its boundary measure at the same time. This
+file constructs `Λ` and gives the properties that Lemma 1 of Carroll, O'Donovan and
+Ortega-Cerdà, *On Lundh's percolation diffusion* (p. 1992) needs: an upper bound for the kernel
+integrals, a bound for capacities, and the absence of atoms in the ball.
 Blueprint: `blueprint/M05_LemmaOne.md`, Part 2.
-
-## Implementation notes
-
-* Uniformity on `Q` in the capacity bound follows the written proof (joint continuity of
-  `(1 - χ(y)) K(x, y)` on `Q × closedBall`), with a finite net in `Q` in place of the compactness of
-  the image in `C(closedBall)`.
-* In `measure_singleton` the bump is the tent `max 0 (1 - 2 ‖y - x‖ / ‖x' - x‖)`.
-* The hypothesis `χ ≤ 1` of the field `IsLimitMeasure.capacity_le` is not used in its proof.
 -/
 
 @[expose] public noncomputable section
@@ -56,16 +50,28 @@ structure IsLimitMeasure (v : Space d → ℝ) (Λ : Measure (Space d)) : Prop w
     (∀ x ∈ Q, ∫ y, (1 - χ y) * quotientKernel d x y ∂Λ ≤ 1 - δ) →
       capacity E ≤ ENNReal.ofReal (2 * newtonConst d / δ * ∫ y, χ y / (1 - ‖y‖) ∂Λ)
 
+private theorem eq_zero_of_one_le_norm {f : Space d → ℝ} (hsupp : tsupport f ⊆ ball 0 1)
+    {y : Space d} (hy : 1 ≤ ‖y‖) : f y = 0 :=
+  image_eq_zero_of_notMem_tsupport fun hm ↦ (mem_ball_zero_iff.1 (hsupp hm)).not_ge hy
+
+private theorem hasCompactSupport_of_tsupport_subset_ball {f : Space d → ℝ}
+    (hsupp : tsupport f ⊆ ball 0 1) : HasCompactSupport f :=
+  (isCompact_closedBall (0 : Space d) 1).of_isClosed_subset (isClosed_tsupport f)
+    (hsupp.trans ball_subset_closedBall)
+
+private theorem one_sub_norm_mul_nonneg {f : Space d → ℝ} (hf0 : ∀ y, 0 ≤ f y)
+    (hsupp : tsupport f ⊆ ball 0 1) (y : Space d) : 0 ≤ (1 - ‖y‖) * f y := by
+  by_cases hy : ‖y‖ < 1
+  · exact mul_nonneg (by linarith) (hf0 y)
+  · simp [eq_zero_of_one_le_norm hsupp (not_lt.1 hy)]
+
 /-- The product of the Green kernel with a continuous density supported in the ball is
 integrable. -/
 private theorem integrable_green_mul (hd : 3 ≤ d) {f : Space d → ℝ} (hf : Continuous f)
     (hf0 : ∀ y, 0 ≤ f y) (hsupp : tsupport f ⊆ ball 0 1) {x : Space d} (hx : ‖x‖ < 1) :
     Integrable fun y ↦ ballGreenKernel d x y * f y := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  have hcs : HasCompactSupport f :=
-    (isCompact_closedBall (0 : Space d) 1).of_isClosed_subset (isClosed_tsupport f)
-      (hsupp.trans ball_subset_closedBall)
+  have : NeZero d := ⟨by omega⟩
+  have hcs := hasCompactSupport_of_tsupport_subset_ball hsupp
   have hN : Integrable fun y ↦ newtonianKernel d (y - x) * f y := by
     have h := (locallyIntegrable_newtonianKernel d).integrable_smul_right_of_hasCompactSupport
       (g := fun z ↦ f (z + x)) (by fun_prop)
@@ -83,7 +89,7 @@ private theorem integrable_green_mul (hd : 3 ≤ d) {f : Space d → ℝ} (hf : 
 
 /-- A multiple of the quotient kernel by a cut-off which vanishes near the pole is continuous on
 the closed ball. -/
-private theorem continuousOn_mul_quotientKernel (hd : 3 ≤ d) {ψ : Space d → ℝ} (hψ : Continuous ψ)
+theorem continuousOn_cut_mul_kernel (hd : 3 ≤ d) {ψ : Space d → ℝ} (hψ : Continuous ψ)
     {x : Space d} (hx : ‖x‖ < 1) (h : ∀ᶠ y in 𝓝 x, ψ y = 0) :
     ContinuousOn (fun y ↦ ψ y * quotientKernel d x y) (closedBall 0 1) := by
   intro y hy
@@ -101,9 +107,18 @@ private theorem continuousOn_mul_quotientKernel (hd : 3 ≤ d) {ψ : Space d →
     exact ⟨hx, mem_closedBall_zero_iff.1 hz.1, Ne.symm hz.2⟩
   exact (continuousWithinAt_inter (isOpen_compl_singleton.mem_nhds hxy)).1 hK
 
+/-- A multiple of the quotient kernel by a nonnegative cut-off which vanishes near the pole is
+nonnegative. -/
+theorem mul_quotientKernel_nonneg (hd : 3 ≤ d) {ψ : Space d → ℝ} (hψ0 : ∀ y, 0 ≤ ψ y)
+    {x : Space d} (hx : ‖x‖ < 1) (h : ∀ᶠ y in 𝓝 x, ψ y = 0) (y : Space d) :
+    0 ≤ ψ y * quotientKernel d x y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · rw [h.self_of_nhds, zero_mul]
+  · exact mul_nonneg (hψ0 y) (quotientKernel_nonneg hd hx hxy)
+
 /-- A function which is continuous on the closed ball is integrable against a finite measure
 carried by the closed ball. -/
-private theorem integrable_of_continuousOn_closedBall {Λ : Measure (Space d)} [IsFiniteMeasure Λ]
+theorem integrable_of_continuousOn_ball {Λ : Measure (Space d)} [IsFiniteMeasure Λ]
     (hΛ : Λ (closedBall 0 1)ᶜ = 0) {g : Space d → ℝ} (hg : ContinuousOn g (closedBall 0 1)) :
     Integrable g Λ := by
   have h : IntegrableOn g (closedBall 0 1) Λ := hg.integrableOn_compact (isCompact_closedBall 0 1)
@@ -177,125 +192,172 @@ private theorem quotientKernel_mul_density {f : Space d → ℝ} {x y : Space d}
     field_simp
   · simp [hf (not_lt.1 hy1)]
 
-/-- The capacity bound for a weak limit `Λ` of the densities `(1 - ‖y‖) fₙ(y)`. -/
-private theorem capacity_le_of_weak_limit (hd : 3 ≤ d) {f h : ℕ → Space d → ℝ}
-    (hf : ∀ n, Continuous (f n)) (hf0 : ∀ n y, 0 ≤ f n y) (hsupp : ∀ n, tsupport (f n) ⊆ ball 0 1)
-    (hheq : ∀ n y, h n y = (1 - ‖y‖) * f n y)
-    (hlim : ∀ r < 1, TendstoUniformlyOn (fun n x ↦ ∫ y, ballGreenKernel d x y * f n y) v atTop
-      (closedBall 0 r))
-    {M : ℝ} (hM : ∀ n, ∫ y, h n y ≤ M) [IsFiniteMeasure Λ] {U : Ultrafilter ℕ}
-    (hU : (U : Filter ℕ) ≤ atTop)
+/-- A cut-off times the quotient kernel is jointly continuous for the pole in `Q` and `y` in the
+closed ball, if the cut-off vanishes on a neighbourhood of `Q`. -/
+private theorem continuousOn_cut_mul_kernel_prod (hd : 3 ≤ d) {ψ : Space d → ℝ}
+    (hψ : Continuous ψ) {Q V : Set (Space d)} (hQb : Q ⊆ ball 0 1) (hVo : IsOpen V)
+    (hQV : Q ⊆ V) (hV : ∀ y ∈ V, ψ y = 0) :
+    ContinuousOn (fun p : Space d × Space d ↦ ψ p.2 * quotientKernel d p.1 p.2)
+      (Q ×ˢ closedBall 0 1) := by
+  rintro ⟨x, y⟩ ⟨hx, hy⟩
+  by_cases hyV : y ∈ V
+  · have h0 : (fun p : Space d × Space d ↦ ψ p.2 * quotientKernel d p.1 p.2)
+        =ᶠ[𝓝 (x, y)] fun _ ↦ 0 := by
+      filter_upwards [continuousAt_snd.preimage_mem_nhds (hVo.mem_nhds hyV)] with p hp
+      simp [hV p.2 hp]
+    exact (continuousAt_const.congr h0.symm).continuousWithinAt
+  have hxy : x ≠ y := fun e ↦ hyV (e ▸ hQV hx)
+  refine (hψ.comp continuous_snd).continuousWithinAt.mul ?_
+  refine ((continuousOn_quotientKernel hd) (x, y)
+    ⟨mem_ball_zero_iff.1 (hQb hx), mem_closedBall_zero_iff.1 hy, hxy⟩).mono_of_mem_nhdsWithin ?_
+  have hne : {p : Space d × Space d | p.1 ≠ p.2} ∈ 𝓝 (x, y) :=
+    (isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hxy
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hne] with p hp hp'
+  exact ⟨mem_ball_zero_iff.1 (hQb hp.1), mem_closedBall_zero_iff.1 hp.2, hp'⟩
+
+/-- Weak convergence of densities of bounded mass gives an upper bound for the integrals of a
+kernel which is uniform over a compact set of parameters, by a finite net. -/
+private theorem eventually_forall_integral_mul_le {h : ℕ → Space d → ℝ}
+    (hc : ∀ n, Continuous (h n)) (h0 : ∀ n y, 0 ≤ h n y) (hsupp : ∀ n y, 1 ≤ ‖y‖ → h n y = 0)
+    {M : ℝ} (hM : ∀ n, ∫ y, h n y ≤ M) [IsFiniteMeasure Λ] {U : Filter ℕ}
     (hw : ∀ g : Space d → ℝ, ContinuousOn g (closedBall 0 1) →
       Tendsto (fun n ↦ ∫ y, g y * h n y) U (𝓝 (∫ y, g y ∂Λ)))
+    {Q : Set (Space d)} (hQ : IsCompact Q) {H : Space d × Space d → ℝ}
+    (hH : ContinuousOn H (Q ×ˢ closedBall 0 1)) {a : ℝ}
+    (ha : ∀ x ∈ Q, ∫ y, H (x, y) ∂Λ ≤ a) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ n in U, ∀ x ∈ Q, ∫ y, H (x, y) * h n y ≤ a + η := by
+  have hHi : ∀ x ∈ Q, ContinuousOn (fun y ↦ H (x, y)) (closedBall 0 1) := fun x hx ↦
+    hH.comp (Continuous.prodMk_right x).continuousOn fun y hy ↦ ⟨hx, hy⟩
+  have hhout : ∀ n, ∀ y ∉ closedBall (0 : Space d) 1, h n y = 0 := fun n y hy ↦
+    hsupp n y (le_of_lt (by simpa using hy))
+  have hhi : ∀ n, Integrable (h n) := fun n ↦
+    (hc n).integrable_of_hasCompactSupport
+      (HasCompactSupport.intro (isCompact_closedBall 0 1) (hhout n))
+  have hHh : ∀ x ∈ Q, ∀ n, Integrable fun y ↦ H (x, y) * h n y := by
+    intro x hx n
+    have hon : IntegrableOn (fun y ↦ H (x, y) * h n y) (closedBall 0 1) :=
+      ((hHi x hx).mul (hc n).continuousOn).integrableOn_compact (isCompact_closedBall 0 1)
+    exact hon.integrable_of_forall_notMem_eq_zero fun y hy ↦ by simp [hhout n y hy]
+  set M' : ℝ := max M 0 + 1
+  have hM'0 : 0 < M' := by positivity
+  set ε := η / (2 * M') with hε
+  have hε0 : 0 < ε := by positivity
+  obtain ⟨ρ, hρ, hρH⟩ := Metric.uniformContinuousOn_iff_le.1
+    ((hQ.prod (isCompact_closedBall (0 : Space d) 1)).uniformContinuousOn_of_continuous hH) ε hε0
+  obtain ⟨t, htQ, htf, htc⟩ := finite_cover_balls_of_compact hQ hρ
+  have hev : ∀ᶠ n in U, ∀ c ∈ t, ∫ y, H (c, y) * h n y < ∫ y, H (c, y) ∂Λ + η / 2 := by
+    refine (eventually_all_finite htf).2 fun c hcm ↦ ?_
+    exact (hw _ (hHi c (htQ hcm))).eventually_lt_const (lt_add_of_pos_right _ (half_pos hη))
+  filter_upwards [hev] with n hn x hx
+  obtain ⟨c, hcm, hxc⟩ := mem_iUnion₂.1 (htc hx)
+  have hcQ := htQ hcm
+  have hclose : ∀ y ∈ closedBall (0 : Space d) 1, H (x, y) ≤ H (c, y) + ε := by
+    intro y hy
+    have := hρH (x, y) ⟨hx, hy⟩ (c, y) ⟨hcQ, hy⟩ (by
+      rw [Prod.dist_eq, dist_self]
+      exact max_le (mem_ball.1 hxc).le hρ.le)
+    rw [Real.dist_eq] at this
+    linarith [(abs_le.1 this).2]
+  have h1 : ∫ y, H (x, y) * h n y ≤ (∫ y, H (c, y) * h n y) + ε * ∫ y, h n y := by
+    rw [← integral_const_mul, ← integral_add (hHh c hcQ n) ((hhi n).const_mul ε)]
+    refine integral_mono (hHh x hx n) ((hHh c hcQ n).add ((hhi n).const_mul ε)) fun y ↦ ?_
+    by_cases hy : y ∈ closedBall (0 : Space d) 1
+    · calc H (x, y) * h n y ≤ (H (c, y) + ε) * h n y :=
+            mul_le_mul_of_nonneg_right (hclose y hy) (h0 n y)
+        _ = _ := add_mul _ _ _
+    · simp [hhout n y hy]
+  have h3 : ε * ∫ y, h n y ≤ η / 2 := by
+    calc ε * ∫ y, h n y ≤ ε * M' := by
+          refine mul_le_mul_of_nonneg_left ((hM n).trans ?_) hε0.le
+          linarith [le_max_left M 0]
+      _ = η / 2 := by rw [hε]; field_simp
+  linarith [hn c hcm, ha c hcQ]
+
+/-- If the Green potential of a density is at least `a` on `E`, the capacity of `E` is at most a
+multiple of the mass of the density divided by `a`. -/
+private theorem capacity_le_of_le_greenPotential (hd : 3 ≤ d) {g : Space d → ℝ}
+    (hg : Continuous g) (hg0 : ∀ y, 0 ≤ g y) (hgs : tsupport g ⊆ ball 0 1) {E : Set (Space d)}
+    {a : ℝ} (ha : 0 < a) (hE : ∀ x ∈ E, a ≤ ∫ y, ballGreenKernel d x y * g y) :
+    capacity E ≤ ENNReal.ofReal (newtonConst d / a * ∫ y, g y) := by
+  have hc0 := newtonConst_pos hd
+  have hpot : ∀ x ∈ E, ENNReal.ofReal (a / newtonConst d) ≤
+      potential (volume.withDensity fun y ↦ ENNReal.ofReal (g y)) x := by
+    intro x hx
+    have h4 := (ENNReal.ofReal_le_ofReal (hE x hx)).trans
+      (ofReal_greenPotential_le hd hg.measurable hg0 x)
+    rw [ENNReal.ofReal_div_of_pos hc0]
+    exact ENNReal.div_le_of_le_mul' h4
+  have hgi : Integrable g :=
+    hg.integrable_of_hasCompactSupport (hasCompactSupport_of_tsupport_subset_ball hgs)
+  have hmass : (volume.withDensity fun y ↦ ENNReal.ofReal (g y)) univ =
+      ENNReal.ofReal (∫ y, g y) := by
+    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+      ofReal_integral_eq_lintegral_ofReal hgi (ae_of_all _ hg0)]
+  have h5 := mul_capacity_le hpot
+  rw [hmass] at h5
+  have ht0 : ENNReal.ofReal (a / newtonConst d) ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have h6 := (ENNReal.le_div_iff_mul_le (Or.inl ht0) (Or.inl ENNReal.ofReal_ne_top)).2
+    ((mul_comm _ _).trans_le h5)
+  rw [← ENNReal.ofReal_div_of_pos (by positivity)] at h6
+  refine h6.trans_eq (congrArg _ ?_)
+  field_simp
+
+/-- A cut-off supported in the ball, divided by `1 - |y|`, is continuous on the closed ball. -/
+private theorem continuousOn_div_one_sub_norm {χ : Space d → ℝ} (hχ : Continuous χ)
+    (hχs : tsupport χ ⊆ ball 0 1) :
+    ContinuousOn (fun y ↦ χ y / (1 - ‖y‖)) (closedBall 0 1) := by
+  intro y _
+  by_cases hy1 : ‖y‖ < 1
+  · have : 1 - ‖y‖ ≠ 0 := by linarith
+    exact (hχ.continuousAt.div (continuousAt_const.sub continuous_norm.continuousAt)
+      this).continuousWithinAt
+  have hys : y ∉ tsupport χ := fun hm ↦ hy1 (mem_ball_zero_iff.1 (hχs hm))
+  have h0 : (fun z ↦ χ z / (1 - ‖z‖)) =ᶠ[𝓝 y] fun _ ↦ 0 := by
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hys] with z hz
+    simp [hz]
+  exact (continuousAt_const.congr h0.symm).continuousWithinAt
+
+/-- The capacity bound for a weak limit `Λ` of the densities `(1 - ‖y‖) fₙ(y)`. -/
+private theorem capacity_le_of_weak_limit (hd : 3 ≤ d) {f : ℕ → Space d → ℝ}
+    (hf : ∀ n, Continuous (f n)) (hf0 : ∀ n y, 0 ≤ f n y) (hsupp : ∀ n, tsupport (f n) ⊆ ball 0 1)
+    (hlim : ∀ r < 1, TendstoUniformlyOn (fun n x ↦ ∫ y, ballGreenKernel d x y * f n y) v atTop
+      (closedBall 0 r))
+    {M : ℝ} (hM : ∀ n, ∫ y, (1 - ‖y‖) * f n y ≤ M) [IsFiniteMeasure Λ] {U : Ultrafilter ℕ}
+    (hU : (U : Filter ℕ) ≤ atTop)
+    (hw : ∀ g : Space d → ℝ, ContinuousOn g (closedBall 0 1) →
+      Tendsto (fun n ↦ ∫ y, g y * ((1 - ‖y‖) * f n y)) U (𝓝 (∫ y, g y ∂Λ)))
     {Q E : Set (Space d)} {χ : Space d → ℝ} {δ : ℝ} (hQ : IsCompact Q) (hEQ : E ⊆ Q)
     (hQb : Q ⊆ ball 0 1) (hχ : Continuous χ) (hχ0 : ∀ y, 0 ≤ χ y) (hχs : tsupport χ ⊆ ball 0 1)
     (hχQ : ∀ᶠ y in 𝓝ˢ Q, χ y = 1) (hδ : 0 < δ) (hE : ∀ x ∈ E, 1 ≤ v x)
     (hfar : ∀ x ∈ Q, ∫ y, (1 - χ y) * quotientKernel d x y ∂Λ ≤ 1 - δ) :
     capacity E ≤ ENNReal.ofReal (2 * newtonConst d / δ * ∫ y, χ y / (1 - ‖y‖) ∂Λ) := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  have hout : ∀ n y, 1 ≤ ‖y‖ → f n y = 0 := fun n y hy ↦
-    image_eq_zero_of_notMem_tsupport fun hm ↦ (mem_ball_zero_iff.1 (hsupp n hm)).not_ge hy
-  have hhc : ∀ n, Continuous (h n) := fun n ↦ by
-    rw [funext (hheq n)]
-    exact (continuous_const.sub continuous_norm).mul (hf n)
-  have hh0 : ∀ n y, 0 ≤ h n y := by
-    intro n y
-    rw [hheq]
-    by_cases hy1 : ‖y‖ < 1
-    · exact mul_nonneg (by linarith) (hf0 n y)
-    · simp [hout n y (not_lt.1 hy1)]
-  have hhs : ∀ n y, 1 ≤ ‖y‖ → h n y = 0 := fun n y hy ↦ by simp [hheq, hout n y hy]
-  have hKG : ∀ (x y : Space d) n, quotientKernel d x y * h n y = ballGreenKernel d x y * f n y :=
-    fun x y n ↦ by rw [hheq]; exact quotientKernel_mul_density (hout n y)
-  rcases Q.eq_empty_or_nonempty with hQe | -
-  · simp [subset_empty_iff.1 (hQe ▸ hEQ)]
-  obtain ⟨r, hr1, hQr⟩ : ∃ r < 1, Q ⊆ ball (0 : Space d) r :=
-    exists_lt_subset_ball hQ.isClosed hQb
+  have hout : ∀ n y, 1 ≤ ‖y‖ → f n y = 0 := fun n _ ↦ eq_zero_of_one_le_norm (hsupp n)
+  set h : ℕ → Space d → ℝ := fun n y ↦ (1 - ‖y‖) * f n y with hh
+  have hhc : ∀ n, Continuous (h n) := fun n ↦ (continuous_const.sub continuous_norm).mul (hf n)
+  have hh0 : ∀ n y, 0 ≤ h n y := fun n ↦ one_sub_norm_mul_nonneg (hf0 n) (hsupp n)
+  have hhs : ∀ n y, 1 ≤ ‖y‖ → h n y = 0 := fun n y hy ↦ by simp [hh, hout n y hy]
   have hQ1 : ∀ x ∈ Q, ‖x‖ < 1 := fun x hx ↦ mem_ball_zero_iff.1 (hQb hx)
   have hχc : Continuous fun y ↦ 1 - χ y := continuous_const.sub hχ
   obtain ⟨V, hVo, hQV, hV⟩ := eventually_nhdsSet_iff_exists.1 hχQ
-  have hzero : ∀ x ∈ Q, ∀ᶠ y in 𝓝 x, 1 - χ y = 0 := fun x hx ↦ by
-    filter_upwards [hVo.mem_nhds (hQV hx)] with y hy
-    simp [hV y hy]
+  have hV0 : ∀ y ∈ V, 1 - χ y = 0 := fun y hy ↦ by simp [hV y hy]
   -- the far part of the kernel
   set H : Space d × Space d → ℝ := fun p ↦ (1 - χ p.2) * quotientKernel d p.1 p.2
-  have hH : ContinuousOn H (Q ×ˢ closedBall 0 1) := by
-    rintro ⟨x, y⟩ ⟨hx, hy⟩
-    by_cases hyV : y ∈ V
-    · have h0 : H =ᶠ[𝓝 (x, y)] fun _ ↦ 0 := by
-        filter_upwards [continuousAt_snd.preimage_mem_nhds (hVo.mem_nhds hyV)] with p hp
-        simp [H, hV p.2 hp]
-      exact (continuousAt_const.congr h0.symm).continuousWithinAt
-    have hxy : x ≠ y := fun e ↦ hyV (e ▸ hQV hx)
-    refine (hχc.comp continuous_snd).continuousWithinAt.mul ?_
-    refine ((continuousOn_quotientKernel hd) (x, y)
-      ⟨hQ1 x hx, mem_closedBall_zero_iff.1 hy, hxy⟩).mono_of_mem_nhdsWithin ?_
-    have hne : {p : Space d × Space d | p.1 ≠ p.2} ∈ 𝓝 (x, y) :=
-      (isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hxy
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hne] with p hp hp'
-    exact ⟨hQ1 p.1 hp.1, mem_closedBall_zero_iff.1 hp.2, hp'⟩
-  have hHu := (hQ.prod (isCompact_closedBall (0 : Space d) 1)).uniformContinuousOn_of_continuous
-    hH
-  have hHi : ∀ x ∈ Q, ContinuousOn (fun y ↦ H (x, y)) (closedBall 0 1) := fun x hx ↦
-    continuousOn_mul_quotientKernel hd hχc (hQ1 x hx) (hzero x hx)
-  have hhout : ∀ n, ∀ y ∉ closedBall (0 : Space d) 1, h n y = 0 := fun n y hy ↦
-    hhs n y (le_of_lt (by simpa using hy))
-  have hhi : ∀ n, Integrable (h n) := fun n ↦
-    (hhc n).integrable_of_hasCompactSupport
-      (HasCompactSupport.intro (isCompact_closedBall 0 1) (hhout n))
-  have hHh : ∀ x ∈ Q, ∀ n, Integrable fun y ↦ H (x, y) * h n y := by
-    intro x hx n
-    have hon : IntegrableOn (fun y ↦ H (x, y) * h n y) (closedBall 0 1) :=
-      ((hHi x hx).mul (hhc n).continuousOn).integrableOn_compact (isCompact_closedBall 0 1)
-    exact hon.integrable_of_forall_notMem_eq_zero fun y hy ↦ by simp [hhout n y hy]
-  -- uniform convergence on `Q`
-  have hunif : ∀ η > 0, ∀ᶠ n in (U : Filter ℕ), ∀ x ∈ Q,
-      ∫ y, H (x, y) * h n y ≤ 1 - δ + η := by
-    intro η hη
-    set M' : ℝ := max M 0 + Λ.real univ + 1
-    have hM'0 : 0 < M' := by positivity
-    set ε := η / (2 * M') with hε
-    have hε0 : 0 < ε := by positivity
-    obtain ⟨ρ, hρ, hρH⟩ := Metric.uniformContinuousOn_iff_le.1 hHu ε hε0
-    obtain ⟨t, htQ, htf, htc⟩ := finite_cover_balls_of_compact hQ hρ
-    have hev : ∀ᶠ n in (U : Filter ℕ), ∀ c ∈ t,
-        ∫ y, H (c, y) * h n y < ∫ y, H (c, y) ∂Λ + η / 2 := by
-      refine (eventually_all_finite htf).2 fun c hc ↦ ?_
-      exact (hw _ (hHi c (htQ hc))).eventually_lt_const (lt_add_of_pos_right _ (half_pos hη))
-    filter_upwards [hev] with n hn x hx
-    obtain ⟨c, hc, hxc⟩ := mem_iUnion₂.1 (htc hx)
-    have hcQ := htQ hc
-    have hclose : ∀ y ∈ closedBall (0 : Space d) 1, H (x, y) ≤ H (c, y) + ε := by
-      intro y hy
-      have := hρH (x, y) ⟨hx, hy⟩ (c, y) ⟨hcQ, hy⟩ (by
-        rw [Prod.dist_eq, dist_self]
-        exact max_le (mem_ball.1 hxc).le hρ.le)
-      rw [Real.dist_eq] at this
-      linarith [(abs_le.1 this).2]
-    have h1 : ∫ y, H (x, y) * h n y ≤ (∫ y, H (c, y) * h n y) + ε * ∫ y, h n y := by
-      rw [← integral_const_mul, ← integral_add (hHh c hcQ n) ((hhi n).const_mul ε)]
-      refine integral_mono (hHh x hx n) ((hHh c hcQ n).add ((hhi n).const_mul ε)) fun y ↦ ?_
-      by_cases hy : y ∈ closedBall (0 : Space d) 1
-      · calc H (x, y) * h n y ≤ (H (c, y) + ε) * h n y :=
-              mul_le_mul_of_nonneg_right (hclose y hy) (hh0 n y)
-          _ = _ := add_mul _ _ _
-      · simp [hhout n y hy]
-    have h2 : ∫ y, H (c, y) ∂Λ ≤ 1 - δ := hfar c hcQ
-    have h3 : ε * ∫ y, h n y ≤ η / 2 := by
-      calc ε * ∫ y, h n y ≤ ε * M' := by
-            refine mul_le_mul_of_nonneg_left ((hM n).trans ?_) hε0.le
-            have : 0 ≤ Λ.real univ := measureReal_nonneg
-            linarith [le_max_left M 0]
-        _ = η / 2 := by rw [hε]; field_simp
-    linarith [hn c hc]
+  have hH : ContinuousOn H (Q ×ˢ closedBall 0 1) :=
+    continuousOn_cut_mul_kernel_prod hd hχc hQb hVo hQV hV0
+  have hunif : ∀ᶠ n in (U : Filter ℕ), ∀ x ∈ Q, ∫ y, H (x, y) * h n y ≤ 1 - δ + δ / 4 :=
+    eventually_forall_integral_mul_le hhc hh0 hhs hM hw hQ hH hfar (by positivity)
+  obtain ⟨r, hr1, hQr⟩ : ∃ r < 1, Q ⊆ ball (0 : Space d) r := by
+    rcases Q.eq_empty_or_nonempty with hQe | -
+    · exact ⟨0, one_pos, hQe ▸ empty_subset _⟩
+    · exact exists_lt_subset_ball hQ.isClosed hQb
   -- the bound for each large `n`
   have hcap : ∀ᶠ n in (U : Filter ℕ), capacity E ≤
       ENNReal.ofReal (2 * newtonConst d / δ * ∫ y, χ y / (1 - ‖y‖) * h n y) := by
     have hGu : ∀ᶠ n in atTop, ∀ x ∈ closedBall (0 : Space d) r,
         dist (v x) (∫ y, ballGreenKernel d x y * f n y) < δ / 4 :=
       Metric.tendstoUniformlyOn_iff.1 (hlim r hr1) _ (by positivity)
-    filter_upwards [hunif (δ / 4) (by positivity), hGu.filter_mono hU] with n hn hGn
+    filter_upwards [hunif, hGu.filter_mono hU] with n hn hGn
     set g : Space d → ℝ := fun y ↦ χ y * f n y
     have hg : Continuous g := hχ.mul (hf n)
     have hg0 : ∀ y, 0 ≤ g y := fun y ↦ mul_nonneg (hχ0 y) (hf0 n y)
@@ -304,60 +366,36 @@ private theorem capacity_le_of_weak_limit (hd : 3 ≤ d) {f h : ℕ → Space d 
       refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
       by_cases hy1 : ‖y‖ < 1
       · have : 1 - ‖y‖ ≠ 0 := by linarith
-        simp only [hheq, g]
+        simp only [hh, g]
         field_simp
-      · simp [hheq, g, hout n y (not_lt.1 hy1)]
-    have hc0 := newtonConst_pos hd
-    have hpot : ∀ x ∈ E, ENNReal.ofReal (δ / 2 / newtonConst d) ≤
-        potential (volume.withDensity fun y ↦ ENNReal.ofReal (g y)) x := by
+      · simp [hh, g, hout n y (not_lt.1 hy1)]
+    have hpot : ∀ x ∈ E, δ / 2 ≤ ∫ y, ballGreenKernel d x y * g y := by
       intro x hx
       have hxQ := hEQ hx
-      have hx1 := hQ1 x hxQ
       have h1 := hGn x (ball_subset_closedBall (hQr hxQ))
       rw [Real.dist_eq] at h1
+      have hHh : Integrable fun y ↦ H (x, y) * h n y := by
+        have hon : IntegrableOn (fun y ↦ H (x, y) * h n y) (closedBall 0 1) :=
+          ((hH.comp (Continuous.prodMk_right x).continuousOn fun y hy ↦ ⟨hxQ, hy⟩).mul
+            (hhc n).continuousOn).integrableOn_compact (isCompact_closedBall 0 1)
+        exact hon.integrable_of_forall_notMem_eq_zero fun y hy ↦ by
+          simp [hhs n y (le_of_lt (by simpa using hy))]
       have h2 : ∫ y, ballGreenKernel d x y * f n y =
           (∫ y, ballGreenKernel d x y * g y) + ∫ y, H (x, y) * h n y := by
-        rw [← integral_add (integrable_green_mul hd hg hg0 hgs hx1) (hHh x hxQ n)]
+        rw [← integral_add (integrable_green_mul hd hg hg0 hgs (hQ1 x hxQ)) hHh]
         refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-        have := hKG x y n
+        have : quotientKernel d x y * h n y = ballGreenKernel d x y * f n y :=
+          quotientKernel_mul_density (hout n y)
         simp only [H, g]
         linear_combination (χ y - 1) * this
-      have h3 : δ / 2 ≤ ∫ y, ballGreenKernel d x y * g y := by
-        linarith [(abs_le.1 h1.le).2, hn x hxQ, hE x hx]
-      have h4 := (ENNReal.ofReal_le_ofReal h3).trans
-        (ofReal_greenPotential_le hd hg.measurable hg0 x)
-      rw [ENNReal.ofReal_div_of_pos hc0]
-      exact ENNReal.div_le_of_le_mul' h4
-    have hgi : Integrable g :=
-      hg.integrable_of_hasCompactSupport ((isCompact_closedBall (0 : Space d) 1).of_isClosed_subset
-        (isClosed_tsupport g) (hgs.trans ball_subset_closedBall))
-    have hmass : (volume.withDensity fun y ↦ ENNReal.ofReal (g y)) univ =
-        ENNReal.ofReal (∫ y, g y) := by
-      rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-        ofReal_integral_eq_lintegral_ofReal hgi (ae_of_all _ hg0)]
-    have h5 := mul_capacity_le hpot
-    rw [hmass] at h5
-    have ht0 : ENNReal.ofReal (δ / 2 / newtonConst d) ≠ 0 :=
-      (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    have h6 := (ENNReal.le_div_iff_mul_le (Or.inl ht0) (Or.inl ENNReal.ofReal_ne_top)).2
-      ((mul_comm _ _).trans_le h5)
-    rw [← ENNReal.ofReal_div_of_pos (by positivity)] at h6
+      linarith [(abs_le.1 h1.le).2, hn x hxQ, hE x hx]
+    refine (capacity_le_of_le_greenPotential hd hg hg0 hgs (by positivity) hpot).trans_eq
+      (congrArg _ ?_)
     rw [hgh]
-    refine h6.trans_eq (congrArg _ ?_)
-    field_simp
+    ring
   -- pass to the limit
-  have hq : ContinuousOn (fun y ↦ χ y / (1 - ‖y‖)) (closedBall 0 1) := by
-    intro y _
-    by_cases hy1 : ‖y‖ < 1
-    · have : 1 - ‖y‖ ≠ 0 := by linarith
-      exact (hχ.continuousAt.div (continuousAt_const.sub continuous_norm.continuousAt)
-        this).continuousWithinAt
-    have hys : y ∉ tsupport χ := fun hm ↦ hy1 (mem_ball_zero_iff.1 (hχs hm))
-    have h0 : (fun z ↦ χ z / (1 - ‖z‖)) =ᶠ[𝓝 y] fun _ ↦ 0 := by
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hys] with z hz
-      simp [hz]
-    exact (continuousAt_const.congr h0.symm).continuousWithinAt
-  exact ge_of_tendsto (ENNReal.tendsto_ofReal ((hw _ hq).const_mul _)) hcap
+  exact ge_of_tendsto
+    (ENNReal.tendsto_ofReal ((hw _ (continuousOn_div_one_sub_norm hχ hχs)).const_mul _)) hcap
 
 /-- If Green potentials of nonnegative densities converge to `v`, locally uniformly in the ball,
 then `v` has a limit measure. -/
@@ -366,10 +404,8 @@ theorem exists_isLimitMeasure (hd : 3 ≤ d) {f : ℕ → Space d → ℝ} (hf :
     (hlim : ∀ r < 1, TendstoUniformlyOn (fun n x ↦ ∫ y, ballGreenKernel d x y * f n y) v atTop
       (closedBall 0 r)) :
     ∃ Λ : Measure (Space d), IsLimitMeasure v Λ := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  have hout : ∀ n y, 1 ≤ ‖y‖ → f n y = 0 := fun n y hy ↦
-    image_eq_zero_of_notMem_tsupport fun hm ↦ (mem_ball_zero_iff.1 (hsupp n hm)).not_ge hy
+  have : NeZero d := ⟨by omega⟩
+  have hout : ∀ n y, 1 ≤ ‖y‖ → f n y = 0 := fun n _ ↦ eq_zero_of_one_le_norm (hsupp n)
   have hG0 : ∀ x : Space d, ‖x‖ < 1 → ∀ n, ∀ᵐ y, 0 ≤ ballGreenKernel d x y * f n y := by
     intro x hx n
     filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := volume) x)] with y hy
@@ -382,11 +418,7 @@ theorem exists_isLimitMeasure (hd : 3 ≤ d) {f : ℕ → Space d → ℝ} (hf :
   -- the densities and their masses
   set h : ℕ → Space d → ℝ := fun n y ↦ (1 - ‖y‖) * f n y
   have hhc : ∀ n, Continuous (h n) := fun n ↦ (continuous_const.sub continuous_norm).mul (hf n)
-  have hh0 : ∀ n y, 0 ≤ h n y := by
-    intro n y
-    by_cases hy1 : ‖y‖ < 1
-    · exact mul_nonneg (by linarith) (hf0 n y)
-    · simp [h, hout n y (not_lt.1 hy1)]
+  have hh0 : ∀ n y, 0 ≤ h n y := fun n ↦ one_sub_norm_mul_nonneg (hf0 n) (hsupp n)
   have hhs : ∀ n y, 1 ≤ ‖y‖ → h n y = 0 := fun n y hy ↦ by simp [h, hout n y hy]
   obtain ⟨M, hM⟩ : ∃ M, ∀ n, ∫ y, h n y ≤ M := by
     obtain ⟨c, hc, hcG⟩ := exists_mul_one_sub_le_ballGreenKernel_zero hd
@@ -407,7 +439,7 @@ theorem exists_isLimitMeasure (hd : 3 ≤ d) {f : ℕ → Space d → ℝ} (hf :
   refine ⟨Λ, hfin, hcar, ?_, ?_⟩
   · intro x hx ψ hψ hψ0 hψ1 hψx
     rw [mem_ball_zero_iff] at hx
-    refine le_of_tendsto_of_tendsto (hw _ (continuousOn_mul_quotientKernel hd hψ hx hψx))
+    refine le_of_tendsto_of_tendsto (hw _ (continuousOn_cut_mul_kernel hd hψ hx hψx))
       ((hv x hx).mono_left hU) (Eventually.of_forall fun n ↦ ?_)
     have heq : ∀ y, ψ y * quotientKernel d x y * h n y =
         ψ y * (ballGreenKernel d x y * f n y) := fun y ↦ by rw [mul_assoc, hKG]
@@ -416,15 +448,14 @@ theorem exists_isLimitMeasure (hd : 3 ≤ d) {f : ℕ → Space d → ℝ} (hf :
     · filter_upwards [hG0 x hx n] with y hy using mul_nonneg (hψ0 y) hy
     · filter_upwards [hG0 x hx n] with y hy using mul_le_of_le_one_left hy (hψ1 y)
   · intro Q E χ δ hQ hEQ hQb hχ hχ0 _ hχs hχQ hδ hE hfar
-    exact capacity_le_of_weak_limit hd hf hf0 hsupp (fun _ _ ↦ rfl) hlim hM hU hw hQ hEQ hQb
-      hχ hχ0 hχs hχQ hδ hE hfar
+    exact capacity_le_of_weak_limit hd hf hf0 hsupp hlim hM hU hw hQ hEQ hQb hχ hχ0 hχs hχQ hδ
+      hE hfar
 
 /-- If `v ≤ 1`, a limit measure of `v` has no atoms in the ball. -/
 theorem IsLimitMeasure.measure_singleton (hd : 3 ≤ d) (hΛ : IsLimitMeasure v Λ)
     (h1 : ∀ x ∈ ball (0 : Space d) 1, v x ≤ 1) {x : Space d} (hx : x ∈ ball (0 : Space d) 1) :
     Λ {x} = 0 := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have : NeZero d := ⟨by omega⟩
   have := hΛ.isFiniteMeasure
   have hx1 := mem_ball_zero_iff.1 hx
   obtain ⟨c, hc, hcG⟩ := exists_mul_newtonianKernel_le hd one_pos
@@ -449,14 +480,10 @@ theorem IsLimitMeasure.measure_singleton (hd : 3 ≤ d) (hΛ : IsLimitMeasure v 
       rw [← ht, norm_sub_rev x' y] at h1
       refine max_eq_left (sub_nonpos.2 ((one_le_div ht0).2 ?_))
       linarith
-    have h0 : ∀ y, 0 ≤ ψ y * quotientKernel d x' y := by
-      intro y
-      by_cases hy : x' = y
-      · rw [← hy, hψx'.self_of_nhds, zero_mul]
-      exact mul_nonneg (hψ0 y) (quotientKernel_nonneg hd hx'1 hy)
+    have h0 := mul_quotientKernel_nonneg hd hψ0 hx'1 hψx'
     have hi : Integrable (fun y ↦ ψ y * quotientKernel d x' y) Λ :=
-      integrable_of_continuousOn_closedBall hΛ.compl_closedBall
-        (continuousOn_mul_quotientKernel hd hψ hx'1 hψx')
+      integrable_of_continuousOn_ball hΛ.compl_closedBall
+        (continuousOn_cut_mul_kernel hd hψ hx'1 hψx')
     have h2 : Λ.real {x} * quotientKernel d x' x ≤ 1 := by
       calc Λ.real {x} * quotientKernel d x' x
           = ∫ y in {x}, ψ y * quotientKernel d x' y ∂Λ := by

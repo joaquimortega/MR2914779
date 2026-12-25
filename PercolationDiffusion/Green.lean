@@ -8,15 +8,19 @@ module
 public import PercolationDiffusion.Capacity
 public import PercolationDiffusion.SuperharmonicTools
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball
-public import TauCeti.Analysis.PDE.GreenFunction.Ball
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Estimates for the Green kernel of the unit ball
 
 The Green kernel is `TauCeti.ballGreenKernel`, the Poisson kernel `TauCeti.ballPoissonKernel`. The
-quotient `G(x, y) / (1 - |y|)` extends continuously to the sphere, by the Poisson kernel.
-Blueprint: `blueprint/M04_Green.md`.
+quotient `G(x, y) / (1 - |y|)` extends continuously to the sphere, by the Poisson kernel
+(`PD.quotientKernel`). It is squeezed between two continuous expressions that agree on the sphere,
+given by the mean value theorem for `t ↦ t^(-(d - 2) / 2)`. The file proves upper and lower bounds
+for the kernel, and the properties of Green potentials of smooth densities with compact support.
+These are the tools for the direct proof of Lemma 1 of Carroll, O'Donovan and Ortega-Cerdà, *On
+Lundh's percolation diffusion* (p. 1992). Blueprint: `blueprint/M04_Green.md`.
 -/
 
 @[expose] public noncomputable section
@@ -33,12 +37,8 @@ def newtonConst (d : ℕ) : ℝ :=
   ((d : ℝ) * ((d : ℝ) - 2) * volume.real (ball (0 : Space d) 1))⁻¹
 
 /-- The constant of the Newtonian kernel is positive. -/
-theorem newtonConst_pos (hd : 3 ≤ d) : 0 < newtonConst d := by
-  have : NeZero d := ⟨by omega⟩
-  have h3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
-  have hv : 0 < volume.real (ball (0 : Space d) 1) :=
-    ENNReal.toReal_pos (measure_ball_pos volume _ one_pos).ne' measure_ball_lt_top.ne
-  exact inv_pos.2 (mul_pos (mul_pos (by linarith) (by linarith)) hv)
+theorem newtonConst_pos (hd : 3 ≤ d) : 0 < newtonConst d :=
+  inv_mul_measureReal_ball_pos d hd
 
 /-- The Newtonian kernel with a natural exponent. -/
 theorem newtonianKernel_eq (hd : 3 ≤ d) (x : Space d) :
@@ -340,8 +340,7 @@ theorem greenPotential_properties (hd : 3 ≤ d) {f : Space d → ℝ} (hf : Con
       (∀ x ∈ sphere (0 : Space d) 1, ∫ y, ballGreenKernel d x y * f y = 0) ∧
       (∀ x ∈ ball (0 : Space d) 1, 0 ≤ ∫ y, ballGreenKernel d x y * f y) ∧
       SuperharmonicOn (fun x ↦ ∫ y, ballGreenKernel d x y * f y) (ball 0 1) := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have : NeZero d := ⟨by omega⟩
   have hc := continuousOn_integral_ballGreenKernel_mul hf.continuous hsupp
   refine ⟨hc, fun x hx ↦ ?_, fun x hx ↦ ?_,
     hc.mono ball_subset_closedBall, fun x hx ↦ ?_⟩
@@ -369,29 +368,18 @@ theorem greenPotential_properties (hd : 3 ≤ d) {f : Space d → ℝ} (hf : Con
         laplacian_integral_ballGreenKernel_mul (by omega) (by omega) hf hsupp hz1, neg_neg]
       exact hf0 z
 
-private theorem ofReal_integral_le_lintegral {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    (g : α → ℝ) : ENNReal.ofReal (∫ a, g a ∂μ) ≤ ∫⁻ a, ENNReal.ofReal (g a) ∂μ := by
-  by_cases hg : Integrable g μ
-  · calc _ ≤ ENNReal.ofReal (∫ a, max (g a) 0 ∂μ) :=
-          ENNReal.ofReal_le_ofReal (integral_mono hg hg.pos_part fun a ↦ le_max_left _ _)
-      _ = ∫⁻ a, ENNReal.ofReal (max (g a) 0) ∂μ :=
-          ofReal_integral_eq_lintegral_ofReal hg.pos_part (ae_of_all _ fun a ↦ le_max_right _ _)
-      _ = _ := by simp
-  · simp [integral_undef hg]
-
 /-- The Green potential of a density is at most a multiple of its Newtonian potential. -/
 theorem ofReal_greenPotential_le (hd : 3 ≤ d) {f : Space d → ℝ} (hf : Measurable f)
     (hf0 : ∀ y, 0 ≤ f y) (x : Space d) :
     ENNReal.ofReal (∫ y, ballGreenKernel d x y * f y) ≤
       ENNReal.ofReal (newtonConst d) *
         potential (volume.withDensity fun y ↦ ENNReal.ofReal (f y)) x := by
-  have : Nontrivial (Space d) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have : NeZero d := ⟨by omega⟩
   have hk : Measurable fun y : Space d ↦ (edist x y ^ (d - 2))⁻¹ :=
     ((measurable_const.edist measurable_id).pow_const _).inv
   rw [potential, lintegral_withDensity_eq_lintegral_mul _ hf.ennreal_ofReal hk,
     ← lintegral_const_mul _ (hf.ennreal_ofReal.mul hk)]
-  refine (ofReal_integral_le_lintegral _).trans (lintegral_mono_ae ?_)
+  refine MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans (lintegral_mono_ae ?_)
   filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := volume) x)] with y hy
   have hxy : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hy h.symm)
   have h1 := ballGreenKernel_le_newtonianKernel_sub (by omega : d ≠ 1) x y

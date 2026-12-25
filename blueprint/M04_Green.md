@@ -39,3 +39,13 @@ Look in Tau Ceti and in MR2297888 (`UnavoidableBalls/Regular.lean`, `Kernel.lean
   hence `g` is harmonic near `x₀`, a contradiction.
 * Radiality: the identity `g = h` far from the origin compares the sphere integrals of `η(y) w(x+y)` and `η(y) h(x)` radius by
   radius, so no radial integral of `η` is computed.
+* Lemmas of the libraries used in place of own arguments: `inv_mul_measureReal_ball_pos`
+  (`newtonConst_pos`), `MeasureTheory.ofReal_integral_le_lintegral_ofReal` (`ofReal_greenPotential_le`).
+* `exists_superharmonicOn_univ`: the choice of `K` and `s` is the private lemma
+  `exists_profile_constants`.
+* `exists_mollification` is assembled from private lemmas on `mollification δ η w`, where `η` is a
+  smooth radial probability density (`IsRadialKernel`, `exists_radialKernel`):
+  `contDiff_mollification`, `superharmonicOn_mollification` (Fubini),
+  `mollification_eq_profile` (mean value property) and `abs_mollification_sub_le`.
+* The comparison with the harmonic function in `Δ g_δ ≤ 0` is
+  `SuperharmonicOn.exists_harmonicOnNhd_ball_le` of `SuperharmonicTools.lean`.

@@ -19,3 +19,10 @@ The definition asks for the super-mean-value property on small balls only, and t
 * `integral_sphere_le_of_closedBall` (proved): compare `v` on `ball x s` with the harmonic function with the same boundary values.
 * `setAverage_ball_le`: integrate the last inequality for the radii `r ∈ (0, s)` (`closedBall x r ⊆ U`) with `r^(d-1)dr`: polar coordinates `setIntegral_ball_zero_eq_integral_Ioo` (Tau Ceti, `HaarToSphere`) after the translation by `x`; the constant function gives the volume of the ball. (The comparison on the ball itself goes in the wrong direction.)
 * `superharmonicOn_tsum`, `comp_smul` (proved).
+
+## Implementation notes
+* `Avoidable.exists_superharmonicOn`: `v` is defined with `if x ∈ A`.
+* `SuperharmonicTools.lean` has two public statements not listed above:
+  `SuperharmonicOn.exists_harmonicOnNhd_ball_le` (the comparison with the harmonic function with the
+  same values on a sphere; also used in `GreenApprox.lean`) and `SuperharmonicOn.setIntegral_ball_le`
+  (`∫_{B(x,s)} v ≤ |B(x,s)| v(x)`, from which `setAverage_ball_le` follows).

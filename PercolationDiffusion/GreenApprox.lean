@@ -6,11 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PercolationDiffusion.Green
-public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
-public import TauCeti.MeasureTheory.Constructions.HaarToSphere
-public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
-public import Mathlib.Analysis.Calculus.ContDiff.Convolution
-public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import TauCeti.MeasureTheory.Group.Integral
 
 /-!
 # Superharmonic functions are limits of Green potentials
@@ -19,7 +15,10 @@ A continuous superharmonic function `v` on the unit ball with `0 ≤ v ≤ 1` is
 limit of Green potentials of smooth densities `fₙ ≥ 0` with compact support in the ball. This
 replaces the Riesz decomposition theorem. The idea: `min(v + ε, K (|x|^(2-d) - 1))` is equal to
 `v + ε` on a large ball, extends to a superharmonic function in the whole space and vanishes on the
-sphere; its mollifications are Green potentials. Blueprint: `blueprint/M04_Green.md`.
+sphere. Its mollifications with a smooth radial kernel are smooth and superharmonic, and equal to
+`K (|x|^(2-d) - 1)` near the sphere, so they are Green potentials of minus their Laplacians.
+The result is used for Lemma 1 of Carroll, O'Donovan and Ortega-Cerdà, *On Lundh's percolation
+diffusion* (p. 1992). Blueprint: `blueprint/M04_Green.md`.
 -/
 
 @[expose] public noncomputable section
@@ -44,10 +43,22 @@ private theorem harmonicOnNhd_profile (hd : 3 ≤ d) (K : ℝ) :
   intro x hx
   exact ((harmonicOnNhd_newtonianKernel d x hx).const_smul).sub (harmonicAt_const K)
 
-/-- The radial profile decreases with the distance to the origin. -/
-private theorem profile_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (n : ℕ) :
-    (b ^ n)⁻¹ - 1 ≤ (a ^ n)⁻¹ - 1 := by
-  gcongr
+/-- A constant `K > 0` and a radius `s ∈ (r, 1)` such that `K (t^(2-d) - 1)` is at least `2 + ε`
+at `t = r` and less than `ε` at `t = s`. -/
+private theorem exists_profile_constants {n : ℕ} (hn : n ≠ 0) (hr0 : 0 < r) (hr : r < 1)
+    (hε : 0 < ε) :
+    ∃ K s : ℝ, 0 < K ∧ s ∈ Ioo r 1 ∧ 2 + ε ≤ K * ((r ^ n)⁻¹ - 1) ∧
+      K * ((s ^ n)⁻¹ - 1) < ε := by
+  have hφ : 0 < (r ^ n)⁻¹ - 1 :=
+    sub_pos.2 (one_lt_inv_iff₀.2 ⟨pow_pos hr0 n, pow_lt_one₀ hr0.le hr hn⟩)
+  set K : ℝ := (2 + ε) / ((r ^ n)⁻¹ - 1)
+  have hc : ContinuousAt (fun s : ℝ ↦ K * ((s ^ n)⁻¹ - 1)) 1 :=
+    continuousAt_const.mul (((continuousAt_id.pow _).inv₀ (by simp)).sub continuousAt_const)
+  have h1 : ∀ᶠ s in 𝓝[<] (1 : ℝ), K * ((s ^ n)⁻¹ - 1) < ε :=
+    nhdsWithin_le_nhds (hc.eventually_lt_const (by simpa using hε))
+  have h2 : ∀ᶠ s in 𝓝[<] (1 : ℝ), s ∈ Ioo r 1 := Ioo_mem_nhdsLT hr
+  obtain ⟨s, hs, hsε⟩ := (h2.and h1).exists
+  exact ⟨K, s, div_pos (by linarith) hφ, hs, (div_mul_cancel₀ _ hφ.ne').ge, hsε⟩
 
 /-- The truncated function: `v + ε` where it is below `K (|x|^(2-d) - 1)`, for large `K`. It is
 superharmonic in the whole space, equal to `v + ε` on `closedBall 0 r`, and equal to a multiple of
@@ -61,26 +72,14 @@ theorem exists_superharmonicOn_univ (hd : 3 ≤ d) (hv : SuperharmonicOn v (ball
   obtain ⟨r', hr'⟩ : ∃ r', r' = (1 + r) / 2 := ⟨_, rfl⟩
   have hr'0 : 0 < r' := by linarith
   have hr'1 : r' < 1 := by linarith
-  have hφ : 0 < (r' ^ (d - 2))⁻¹ - 1 := by
-    have : r' ^ (d - 2) < 1 := pow_lt_one₀ hr'0.le hr'1 (by omega)
-    linarith [one_lt_inv_iff₀.2 ⟨pow_pos hr'0 (d - 2), this⟩]
-  obtain ⟨K, hK⟩ : ∃ K, K = (2 + ε) / ((r' ^ (d - 2))⁻¹ - 1) := ⟨_, rfl⟩
-  have hK0 : 0 < K := hK ▸ div_pos (by linarith) hφ
-  have hKr : K * ((r' ^ (d - 2))⁻¹ - 1) = 2 + ε := by rw [hK, div_mul_cancel₀ _ hφ.ne']
-  obtain ⟨s, hs, hsε⟩ : ∃ s ∈ Ioo r' 1, K * ((s ^ (d - 2))⁻¹ - 1) < ε := by
-    have hc : ContinuousAt (fun s : ℝ ↦ K * ((s ^ (d - 2))⁻¹ - 1)) 1 :=
-      continuousAt_const.mul (((continuousAt_id.pow _).inv₀ (by simp)).sub continuousAt_const)
-    have h1 : ∀ᶠ s in 𝓝[<] (1 : ℝ), K * ((s ^ (d - 2))⁻¹ - 1) < ε :=
-      nhdsWithin_le_nhds (hc.eventually_lt_const (by simpa using hε))
-    have h2 : ∀ᶠ s in 𝓝[<] (1 : ℝ), s ∈ Ioo r' 1 := Ioo_mem_nhdsLT hr'1
-    obtain ⟨s, h3, h4⟩ := (h2.and h1).exists
-    exact ⟨s, h3, h4⟩
+  obtain ⟨K, s, hK0, hs, hKr, hsε⟩ :=
+    exists_profile_constants (n := d - 2) (by omega) hr'0 hr'1 hε
   set h : Space d → ℝ := fun x ↦ K * ((‖x‖ ^ (d - 2))⁻¹ - 1)
   set w : Space d → ℝ := fun x ↦
     if ‖x‖ ≤ r then v x + ε else if ‖x‖ < 1 then min (v x + ε) (h x) else h x with hw
   have hmono : ∀ {a : ℝ} {x : Space d}, 0 < a → a ≤ ‖x‖ →
       h x ≤ K * ((a ^ (d - 2))⁻¹ - 1) := fun ha hax ↦
-    mul_le_mul_of_nonneg_left (profile_le ha hax _) hK0.le
+    mul_le_mul_of_nonneg_left (by gcongr) hK0.le
   have hin : EqOn w (fun x ↦ v x + ε) (ball 0 r') := fun x hx ↦ by
     rw [mem_ball_zero_iff] at hx
     simp only [hw]
@@ -89,7 +88,7 @@ theorem exists_superharmonicOn_univ (hd : 3 ≤ d) (hv : SuperharmonicOn v (ball
     · refine min_eq_left ?_
       have hx0 : 0 < ‖x‖ := by linarith
       have : K * ((r' ^ (d - 2))⁻¹ - 1) ≤ h x :=
-        mul_le_mul_of_nonneg_left (profile_le hx0 hx.le _) hK0.le
+        mul_le_mul_of_nonneg_left (by gcongr) hK0.le
       have := h1 x (by rw [mem_ball_zero_iff]; linarith)
       linarith
     · exact absurd (hx.trans hr'1) h4
@@ -134,10 +133,6 @@ theorem exists_superharmonicOn_univ (hd : 3 ≤ d) (hv : SuperharmonicOn v (ball
   rw [mem_closedBall_zero_iff] at hx
   exact ite_eq_left hx
 
-/-- The space of positive dimension is nontrivial. -/
-private theorem nontrivial_space (hd : d ≠ 0) : Nontrivial (Space d) :=
-  Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-
 /-- The Laplacian of a smooth function is smooth. -/
 private theorem contDiff_laplacian {g : Space d → ℝ} (hg : ContDiff ℝ ∞ g) :
     ContDiff ℝ ∞ (Δ g) := by
@@ -148,9 +143,21 @@ private theorem contDiff_laplacian {g : Space d → ℝ} (hg : ContDiff ℝ ∞ 
   exact ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin 2 ↦ Space d) ℝ _).contDiff).comp h
 
 /-- A smooth radial probability density supported in the ball of radius `δ`. -/
-private theorem exists_radial_kernel {δ : ℝ} (hδ : 0 < δ) :
-    ∃ η : Space d → ℝ, ContDiff ℝ ∞ η ∧ (∀ y, 0 ≤ η y) ∧ (∀ y, δ ≤ ‖y‖ → η y = 0) ∧
-      (∀ y z, ‖y‖ = ‖z‖ → η y = η z) ∧ ∫ y, η y = 1 := by
+private structure IsRadialKernel (δ : ℝ) (η : Space d → ℝ) : Prop where
+  /-- `η` is smooth. -/
+  contDiff : ContDiff ℝ ∞ η
+  /-- `η` is nonnegative. -/
+  nonneg : ∀ y, 0 ≤ η y
+  /-- `η` vanishes outside the ball of radius `δ`. -/
+  eq_zero : ∀ y, δ ≤ ‖y‖ → η y = 0
+  /-- `η` is radial. -/
+  radial : ∀ y z, ‖y‖ = ‖z‖ → η y = η z
+  /-- The integral of `η` is `1`. -/
+  integral_eq_one : ∫ y, η y = 1
+
+/-- There are smooth radial probability densities with arbitrarily small support. -/
+private theorem exists_radialKernel {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η : Space d → ℝ, IsRadialKernel δ η := by
   set η₀ : Space d → ℝ := fun y ↦ expNegInvGlue (δ ^ 2 - ‖y‖ ^ 2) with hη₀
   have hs : ContDiff ℝ ∞ η₀ :=
     expNegInvGlue.contDiff.comp (contDiff_const.sub (contDiff_norm_sq ℝ))
@@ -167,6 +174,146 @@ private theorem exists_radial_kernel {δ : ℝ} (hδ : 0 < δ) :
     fun y hy ↦ by simp only [hz y hy, zero_div], fun y z h ↦ by simp only [hη₀, h], ?_⟩
   rw [integral_div, div_self hpos.ne']
 
+/-- The mollification of `w` by a kernel `η` supported in the ball of radius `δ`. -/
+private def mollification (δ : ℝ) (η w : Space d → ℝ) (z : Space d) : ℝ :=
+  ∫ y in ball (0 : Space d) δ, η y * w (z + y)
+
+private theorem integrableOn_ball_of_continuous {F : Space d → ℝ} (hF : Continuous F)
+    (x : Space d) (ρ : ℝ) : IntegrableOn F (ball x ρ) :=
+  (hF.continuousOn.integrableOn_compact (isCompact_closedBall _ _)).mono_set
+    ball_subset_closedBall
+
+private theorem IsRadialKernel.setIntegral_mul_const {δ : ℝ} {η : Space d → ℝ}
+    (hη : IsRadialKernel δ η) (c : ℝ) : ∫ y in ball (0 : Space d) δ, η y * c = c := by
+  rw [integral_mul_const, setIntegral_eq_integral_of_forall_compl_eq_zero, hη.integral_eq_one,
+    one_mul]
+  exact fun y hy ↦ hη.eq_zero y (by simpa using hy)
+
+private theorem IsRadialKernel.integrableOn_mul {δ : ℝ} {η : Space d → ℝ}
+    (hη : IsRadialKernel δ η) (hw : Continuous w) (z : Space d) :
+    IntegrableOn (fun y ↦ η y * w (z + y)) (ball (0 : Space d) δ) :=
+  integrableOn_ball_of_continuous
+    (hη.contDiff.continuous.mul (hw.comp (continuous_const_add z))) _ _
+
+/-- The mollification of a continuous function is smooth. -/
+private theorem contDiff_mollification {δ : ℝ} {η : Space d → ℝ} (hη : IsRadialKernel δ η)
+    (hw : Continuous w) : ContDiff ℝ ∞ (mollification δ η w) := by
+  have heq : mollification δ η w = η ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] w := by
+    funext z
+    rw [eq_comm, mollification, setIntegral_eq_integral_of_forall_compl_eq_zero, convolution_def,
+      ← integral_neg_eq_self]
+    · congr 1 with y
+      rw [ContinuousLinearMap.lsmul_apply, smul_eq_mul, sub_neg_eq_add,
+        hη.radial y (-y) (norm_neg y).symm]
+    · intro y hy
+      rw [hη.eq_zero y (by simpa using hy), zero_mul]
+  have hsupp : HasCompactSupport η :=
+    HasCompactSupport.intro (isCompact_closedBall (0 : Space d) δ) fun y hy ↦
+      hη.eq_zero y (le_of_lt (by simpa using hy))
+  rw [heq]
+  exact hsupp.contDiff_convolution_left _ hη.contDiff hw.locallyIntegrable
+
+/-- The mollification of a superharmonic function in the whole space is superharmonic: the
+inequality for the averages over balls passes through the mollification by Fubini's theorem. -/
+private theorem superharmonicOn_mollification (hd : d ≠ 0) (hw : SuperharmonicOn w univ) {δ : ℝ}
+    {η : Space d → ℝ} (hη : IsRadialKernel δ η) :
+    SuperharmonicOn (mollification δ η w) univ := by
+  have hwc : Continuous w := continuousOn_univ.1 hw.continuousOn
+  have hηc := hη.contDiff.continuous
+  refine ⟨(contDiff_mollification hη hwc).continuous.continuousOn, fun x _ ↦ ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with ρ (hρ : 0 < ρ)
+  have hprod : Integrable (Function.uncurry fun z y ↦ η y * w (z + y))
+      ((volume.restrict (ball x ρ)).prod (volume.restrict (ball (0 : Space d) δ))) := by
+    rw [Measure.prod_restrict]
+    have hc : Continuous fun p : Space d × Space d ↦ η p.2 * w (p.1 + p.2) :=
+      (hηc.comp continuous_snd).mul (hwc.comp (continuous_fst.add continuous_snd))
+    exact (hc.continuousOn.integrableOn_compact
+      ((isCompact_closedBall x ρ).prod (isCompact_closedBall (0 : Space d) δ))).mono_set
+      (prod_mono ball_subset_closedBall ball_subset_closedBall)
+  have hswap : ∫ z in ball x ρ, mollification δ η w z =
+      ∫ y in ball (0 : Space d) δ, η y * ∫ z in ball x ρ, w (z + y) := by
+    simp_rw [mollification, ← integral_const_mul]
+    exact integral_integral_swap hprod
+  have hout : IntegrableOn (fun y ↦ η y * ∫ z in ball x ρ, w (z + y))
+      (ball (0 : Space d) δ) := by
+    simp_rw [← integral_const_mul]
+    exact hprod.integral_prod_right
+  have hmean : ∀ y, ∫ z in ball x ρ, w (z + y) ≤ volume.real (ball x ρ) * w (x + y) := by
+    intro y
+    have hle := hw.setIntegral_ball_le hd (x := x + y) (s := ρ) (subset_univ _)
+    rwa [setIntegral_ball_comp_add_right, Measure.addHaar_real_ball_center volume x,
+      ← Measure.addHaar_real_ball_center volume (x + y)]
+  rw [setAverage_eq, smul_eq_mul, inv_mul_le_iff₀ (measureReal_ball_pos volume x hρ), hswap,
+    mollification, ← integral_const_mul]
+  refine setIntegral_mono_on hout ((hη.integrableOn_mul hwc x).const_mul _) measurableSet_ball
+    fun y _ ↦ ?_
+  exact (mul_le_mul_of_nonneg_left (hmean y) (hη.nonneg y)).trans_eq (mul_left_comm _ _ _)
+
+/-- Far from the origin, where `w` is the radial profile on a whole ball of radius `δ`, the
+mollification is again the profile, by the mean value property on spheres. -/
+private theorem mollification_eq_profile (hd : 3 ≤ d) (hw : Continuous w) {K s δ : ℝ}
+    (hs0 : 0 < s) (hK : ∀ x, s ≤ ‖x‖ → w x = K * ((‖x‖ ^ (d - 2))⁻¹ - 1)) {η : Space d → ℝ}
+    (hη : IsRadialKernel δ η) {x : Space d} (hx : s + δ ≤ ‖x‖) :
+    mollification δ η w x = K * ((‖x‖ ^ (d - 2))⁻¹ - 1) := by
+  have : NeZero d := ⟨by omega⟩
+  set h : Space d → ℝ := fun z ↦ K * ((‖z‖ ^ (d - 2))⁻¹ - 1)
+  change _ = h x
+  have hfar : ∀ y : Space d, ‖y‖ < δ → s ≤ ‖x + y‖ := fun y hy ↦ by
+    have := norm_sub_norm_le x (-y)
+    rw [norm_neg, sub_neg_eq_add] at this
+    linarith
+  rw [mollification, ← hη.setIntegral_mul_const (h x),
+    setIntegral_ball_zero_eq_integral_Ioo (μ := volume) (hη.integrableOn_mul hw x),
+    setIntegral_ball_zero_eq_integral_Ioo (μ := volume)
+      (show IntegrableOn (fun y ↦ η y * h x) (ball 0 δ) from
+        integrableOn_ball_of_continuous (hη.contDiff.continuous.mul continuous_const) _ _)]
+  refine setIntegral_congr_fun measurableSet_Ioo fun ρ hρ ↦ ?_
+  congr 1
+  have hnorm : ∀ θ : sphere (0 : Space d) 1, ‖ρ • (θ : Space d)‖ = ρ := fun θ ↦ by
+    rw [norm_smul, Real.norm_of_nonneg hρ.1.le, norm_eq_of_mem_sphere, mul_one]
+  rcases (univ : Set (sphere (0 : Space d) 1)).eq_empty_or_nonempty with he | ⟨θ₀, -⟩
+  · have : IsEmpty (sphere (0 : Space d) 1) := univ_eq_empty_iff.1 he
+    simp [integral_of_isEmpty]
+  have hηθ : ∀ θ : sphere (0 : Space d) 1,
+      η (ρ • (θ : Space d)) = η (ρ • (θ₀ : Space d)) := fun θ ↦
+    hη.radial _ _ (by rw [hnorm, hnorm])
+  have hwh : ∀ θ : sphere (0 : Space d) 1, w (x + ρ • (θ : Space d)) =
+      h (x + ρ • (θ : Space d)) := fun θ ↦ hK _ (hfar _ (by rw [hnorm]; exact hρ.2))
+  have hharm : HarmonicOnNhd h (closedBall x ρ) := fun z hz ↦ by
+    refine harmonicOnNhd_profile hd K z ?_
+    rw [mem_compl_singleton_iff, ← norm_pos_iff]
+    rw [mem_closedBall, dist_eq_norm] at hz
+    have := norm_sub_norm_le x z
+    rw [norm_sub_rev] at this
+    linarith [hρ.2]
+  simp_rw [hηθ, hwh, integral_const_mul]
+  rw [hharm.integral_toSphere_eq hρ.1.le, integral_const]
+
+/-- The mollification is uniformly close to `w`, by uniform continuity. -/
+private theorem abs_mollification_sub_le (hw : Continuous w) {δ R : ℝ} {η : Space d → ℝ}
+    (hη : IsRadialKernel δ η) {x : Space d} (hx : ‖x‖ + δ ≤ R)
+    (huc : ∀ a ∈ closedBall (0 : Space d) R, ∀ b ∈ closedBall (0 : Space d) R,
+      dist a b ≤ δ → dist (w a) (w b) ≤ ε) :
+    |mollification δ η w x - w x| ≤ ε := by
+  have hb : ∀ c : ℝ, IntegrableOn (fun y ↦ η y * c) (ball (0 : Space d) δ) := fun c ↦
+    integrableOn_ball_of_continuous (hη.contDiff.continuous.mul continuous_const) _ _
+  conv_rhs => rw [← hη.setIntegral_mul_const ε]
+  rw [mollification]
+  conv_lhs => rw [← hη.setIntegral_mul_const (w x)]
+  rw [← integral_sub (hη.integrableOn_mul hw x) (hb (w x)), ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le (hb ε)
+    ((ae_restrict_iff' measurableSet_ball).2 (ae_of_all _ fun y hy ↦ ?_))
+  rw [mem_ball_zero_iff] at hy
+  rw [← mul_sub, norm_mul, Real.norm_of_nonneg (hη.nonneg y)]
+  refine mul_le_mul_of_nonneg_left ?_ (hη.nonneg y)
+  rw [← dist_eq_norm]
+  have := norm_nonneg y
+  refine huc _ ?_ _ ?_ ?_
+  · rw [mem_closedBall_zero_iff]
+    linarith [norm_add_le x y]
+  · rw [mem_closedBall_zero_iff]; linarith
+  · rw [dist_self_add_left]; exact hy.le
+
 /-- A smooth superharmonic function has nonpositive Laplacian. -/
 private theorem laplacian_nonpos_of_superharmonicOn (hd : d ≠ 0) {g : Space d → ℝ}
     (hg : ContDiff ℝ ∞ g) (hs : SuperharmonicOn g univ) (x : Space d) : Δ g x ≤ 0 := by
@@ -177,21 +324,15 @@ private theorem laplacian_nonpos_of_superharmonicOn (hd : d ≠ 0) {g : Space d 
   have hρ2 : 0 < ρ / 2 := half_pos hρ
   have hpos : ∀ y ∈ ball x (ρ / 2), 0 ≤ Δ g y := fun y hy ↦
     le_of_lt (hsub (ball_subset_ball (by linarith) hy))
-  obtain ⟨H, hH, hHc, hHg⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
-    (c := x) (r := ρ / 2) hg.continuous.continuousOn
+  obtain ⟨H, hH, hHc, hHg, hle⟩ :=
+    hs.exists_harmonicOnNhd_ball_le hd (x := x) hρ2 (subset_univ _)
   have hfr : frontier (ball x (ρ / 2)) = sphere x (ρ / 2) := frontier_ball x hρ2.ne'
-  have hle := (hs.mono (subset_univ (ball x (ρ / 2)))).le_of_frontier_of_continuousWithinAt hd
-    isOpen_ball isBounded_ball hH
-    (fun z hz ↦ (hHc z (sphere_subset_closedBall (hfr ▸ hz))).mono ball_subset_closedBall)
-    (fun z _ ↦ hg.continuous.continuousWithinAt)
-    (fun z hz ↦ (hHg (hfr ▸ hz)).le)
   have hge : ∀ y ∈ ball x (ρ / 2), g y ≤ H y := by
     have hgs : TauCeti.SubharmonicOn g (ball x (ρ / 2)) :=
       (hg.of_le (WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))).contDiffOn
         |>.subharmonicOn_of_laplacian_nonneg
         isOpen_ball hpos
     have : NeZero d := ⟨hd⟩
-    have := nontrivial_space hd
     refine hgs.le_of_forall_frontier_eventually_le isOpen_ball isBounded_ball
       (w := H) ?_ fun z hz ε hε ↦ ?_
     · exact (HarmonicOnNhd.superharmonicOn hH).subharmonicOn_neg
@@ -217,7 +358,6 @@ theorem exists_mollification (hd : 3 ≤ d) (hw : SuperharmonicOn w univ) {K s :
       (∀ x, t ≤ ‖x‖ → g x = K * ((‖x‖ ^ (d - 2))⁻¹ - 1)) ∧
       ∀ x ∈ closedBall (0 : Space d) 1, |g x - w x| ≤ ε := by
   have hd0 : d ≠ 0 := by omega
-  have := nontrivial_space hd0
   have hwc : Continuous w := continuousOn_univ.1 hw.continuousOn
   obtain ⟨δ₀, hδ₀, huc⟩ := Metric.uniformContinuousOn_iff_le.1
     ((isCompact_closedBall (0 : Space d) 2).uniformContinuousOn_of_continuous hwc.continuousOn)
@@ -230,130 +370,14 @@ theorem exists_mollification (hd : 3 ≤ d) (hw : SuperharmonicOn w univ) {K s :
       linarith [min_le_left s (1 - s)]
     · have := min_le_right δ₀ (min s (1 - s) / 2)
       linarith [min_le_right s (1 - s)]
-  obtain ⟨η, hηs, hη0, hηz, hηr, hη1⟩ := exists_radial_kernel (d := d) hδ
-  have hηc : Continuous η := hηs.continuous
-  have hηsupp : HasCompactSupport η :=
-    HasCompactSupport.intro (isCompact_closedBall (0 : Space d) δ) fun y hy ↦
-      hηz y (le_of_lt (by simpa using hy))
-  set g : Space d → ℝ := η ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] w with hg
-  have hg_ball : ∀ z, g z = ∫ y in ball (0 : Space d) δ, η y * w (z + y) := fun z ↦ by
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero, hg, convolution_def,
-      ← integral_neg_eq_self]
-    · congr 1 with y
-      rw [ContinuousLinearMap.lsmul_apply, smul_eq_mul, sub_neg_eq_add,
-        hηr (-y) y (norm_neg y)]
-    · intro y hy
-      rw [hηz y (by simpa using hy), zero_mul]
-  have hηint : ∫ y in ball (0 : Space d) δ, η y = 1 := by
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero, hη1]
-    exact fun y hy ↦ hηz y (by simpa using hy)
-  have hint : ∀ {F : Space d → ℝ}, Continuous F → IntegrableOn F (ball (0 : Space d) δ) :=
-    fun hF ↦ (hF.continuousOn.integrableOn_compact (isCompact_closedBall _ _)).mono_set
-      ball_subset_closedBall
-  have hint' : ∀ z, IntegrableOn (fun y ↦ η y * w (z + y)) (ball (0 : Space d) δ) := fun z ↦
-    hint (hηc.mul (hwc.comp (continuous_const_add z)))
-  have hsmooth : ContDiff ℝ ∞ g :=
-    hηsupp.contDiff_convolution_left _ hηs hwc.locallyIntegrable
-  -- `g` is superharmonic
-  have hsuper : SuperharmonicOn g univ := by
-    refine ⟨hsmooth.continuous.continuousOn, fun x _ ↦ ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with ρ (hρ : 0 < ρ)
-    have hprod : Integrable (Function.uncurry fun z y ↦ η y * w (z + y))
-        ((volume.restrict (ball x ρ)).prod (volume.restrict (ball (0 : Space d) δ))) := by
-      rw [Measure.prod_restrict]
-      have hc : Continuous fun p : Space d × Space d ↦ η p.2 * w (p.1 + p.2) :=
-        (hηc.comp continuous_snd).mul (hwc.comp (continuous_fst.add continuous_snd))
-      exact (hc.continuousOn.integrableOn_compact
-        ((isCompact_closedBall x ρ).prod (isCompact_closedBall (0 : Space d) δ))).mono_set
-        (prod_mono ball_subset_closedBall ball_subset_closedBall)
-    have hswap : ∫ z in ball x ρ, g z =
-        ∫ y in ball (0 : Space d) δ, η y * ∫ z in ball x ρ, w (z + y) := by
-      simp_rw [hg_ball, ← integral_const_mul]
-      exact integral_integral_swap hprod
-    have hout : IntegrableOn (fun y ↦ η y * ∫ z in ball x ρ, w (z + y))
-        (ball (0 : Space d) δ) := by
-      simp_rw [← integral_const_mul]
-      exact hprod.integral_prod_right
-    have hmean : ∀ y, ∫ z in ball x ρ, w (z + y) ≤ volume.real (ball x ρ) * w (x + y) := by
-      intro y
-      have htr : ∫ z in ball x ρ, w (z + y) = ∫ z in ball (x + y) ρ, w z := by
-        rw [← (measurePreserving_add_right volume y).setIntegral_preimage_emb
-          (MeasurableEquiv.addRight y).measurableEmbedding w, preimage_add_right_ball,
-          add_sub_cancel_right]
-      have hvol : volume.real (ball (x + y) ρ) = volume.real (ball x ρ) := by
-        rw [measureReal_def, measureReal_def, Measure.addHaar_ball_center,
-          Measure.addHaar_ball_center volume x]
-      have hle := hw.setAverage_ball_le hd0 (x := x + y) hρ (subset_univ _)
-      rw [setAverage_eq, smul_eq_mul, hvol, inv_mul_le_iff₀
-        (show 0 < volume.real (ball x ρ) from
-          ENNReal.toReal_pos (measure_ball_pos volume _ hρ).ne' measure_ball_lt_top.ne)] at hle
-      rwa [htr]
-    have hfin : ∫ z in ball x ρ, g z ≤ volume.real (ball x ρ) * g x := by
-      rw [hswap, hg_ball x, ← integral_const_mul]
-      refine setIntegral_mono_on hout ((hint' x).const_mul _) measurableSet_ball fun y _ ↦ ?_
-      calc _ ≤ η y * (volume.real (ball x ρ) * w (x + y)) :=
-            mul_le_mul_of_nonneg_left (hmean y) (hη0 y)
-        _ = _ := by ring
-    rw [setAverage_eq, smul_eq_mul, inv_mul_le_iff₀
-      (show 0 < volume.real (ball x ρ) from
-        ENNReal.toReal_pos (measure_ball_pos volume _ hρ).ne' measure_ball_lt_top.ne)]
-    exact hfin
-  refine ⟨g, s + δ, hsmooth, laplacian_nonpos_of_superharmonicOn hd0 hsmooth hsuper,
-    by linarith, by linarith, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · -- `g` is equal to the profile far from the origin
-    set h : Space d → ℝ := fun z ↦ K * ((‖z‖ ^ (d - 2))⁻¹ - 1)
-    change g x = h x
-    have hfar : ∀ y : Space d, ‖y‖ < δ → s ≤ ‖x + y‖ := fun y hy ↦ by
-      have := norm_sub_norm_le x (-y)
-      rw [norm_neg, sub_neg_eq_add] at this
-      linarith
-    have h2 : ∫ y in ball (0 : Space d) δ, η y * h x = h x := by
-      rw [integral_mul_const, hηint, one_mul]
-    rw [hg_ball x, ← h2, setIntegral_ball_zero_eq_integral_Ioo (μ := volume) (hint' x),
-      setIntegral_ball_zero_eq_integral_Ioo (μ := volume)
-        (show IntegrableOn (fun y ↦ η y * h x) (ball 0 δ) from hint (hηc.mul continuous_const))]
-    refine setIntegral_congr_fun measurableSet_Ioo fun ρ hρ ↦ ?_
-    congr 1
-    have hnorm : ∀ θ : sphere (0 : Space d) 1, ‖ρ • (θ : Space d)‖ = ρ := fun θ ↦ by
-      rw [norm_smul, Real.norm_of_nonneg hρ.1.le, norm_eq_of_mem_sphere, mul_one]
-    rcases (univ : Set (sphere (0 : Space d) 1)).eq_empty_or_nonempty with he | ⟨θ₀, -⟩
-    · have : IsEmpty (sphere (0 : Space d) 1) := univ_eq_empty_iff.1 he
-      simp [integral_of_isEmpty]
-    have hηθ : ∀ θ : sphere (0 : Space d) 1,
-        η (ρ • (θ : Space d)) = η (ρ • (θ₀ : Space d)) := fun θ ↦
-      hηr _ _ (by rw [hnorm, hnorm])
-    have hwh : ∀ θ : sphere (0 : Space d) 1, w (x + ρ • (θ : Space d)) =
-        h (x + ρ • (θ : Space d)) := fun θ ↦ hK _ (hfar _ (by rw [hnorm]; exact hρ.2))
-    have hharm : HarmonicOnNhd h (closedBall x ρ) := fun z hz ↦ by
-      refine harmonicOnNhd_profile hd K z ?_
-      rw [mem_compl_singleton_iff, ← norm_pos_iff]
-      rw [mem_closedBall, dist_eq_norm] at hz
-      have := norm_sub_norm_le x z
-      rw [norm_sub_rev] at this
-      linarith [hρ.2]
-    simp_rw [hηθ, hwh, integral_const_mul]
-    rw [hharm.integral_toSphere_eq hρ.1.le, integral_const]
-  · -- `g` is close to `w`
-    have h2 : ∫ y in ball (0 : Space d) δ, η y * w x = w x := by
-      rw [integral_mul_const, hηint, one_mul]
-    have h3 : ∫ y in ball (0 : Space d) δ, η y * ε = ε := by
-      rw [integral_mul_const, hηint, one_mul]
-    rw [mem_closedBall_zero_iff] at hx
-    conv_rhs => rw [← h3]
-    have hb : ∀ c : ℝ, IntegrableOn (fun y ↦ η y * c) (ball (0 : Space d) δ) := fun c ↦
-      hint (hηc.mul continuous_const)
-    rw [hg_ball x, ← h2, ← integral_sub (hint' x) (hb (w x)), ← Real.norm_eq_abs]
-    refine norm_integral_le_of_norm_le (hb ε)
-      ((ae_restrict_iff' measurableSet_ball).2 (ae_of_all _ fun y hy ↦ ?_))
-    rw [mem_ball_zero_iff] at hy
-    rw [← mul_sub, norm_mul, Real.norm_of_nonneg (hη0 y)]
-    refine mul_le_mul_of_nonneg_left ?_ (hη0 y)
-    rw [← dist_eq_norm]
-    refine huc _ ?_ _ ?_ ?_
-    · rw [mem_closedBall_zero_iff]
-      linarith [norm_add_le x y]
-    · rw [mem_closedBall_zero_iff]; linarith
-    · rw [dist_self_add_left]; linarith
+  obtain ⟨η, hη⟩ := exists_radialKernel (d := d) hδ
+  have hsmooth := contDiff_mollification hη hwc
+  refine ⟨mollification δ η w, s + δ, hsmooth, laplacian_nonpos_of_superharmonicOn hd0 hsmooth
+    (superharmonicOn_mollification hd0 hw hη), by linarith, by linarith,
+    fun x hx ↦ mollification_eq_profile hd hwc hs0 hK hη hx, fun x hx ↦ ?_⟩
+  rw [mem_closedBall_zero_iff] at hx
+  exact abs_mollification_sub_le hwc hη (R := 2) (by linarith)
+    fun a ha b hb hab ↦ huc a ha b hb (hab.trans hδδ₀)
 
 /-- A smooth function that is a multiple of `|x|^(2-d) - 1` near and outside the sphere is the
 Green potential of minus its Laplacian. -/
@@ -361,7 +385,7 @@ theorem eq_greenPotential (hd : 3 ≤ d) {g : Space d → ℝ} (hg : ContDiff �
     (ht : 0 < t) (ht1 : t < 1) (hK : ∀ x, t ≤ ‖x‖ → g x = K * ((‖x‖ ^ (d - 2))⁻¹ - 1)) :
     tsupport (Δ g) ⊆ closedBall 0 t ∧
       ∀ x ∈ closedBall (0 : Space d) 1, g x = ∫ y, ballGreenKernel d x y * -Δ g y := by
-  have := nontrivial_space (d := d) (by omega)
+  have : NeZero d := ⟨by omega⟩
   have hsupp : tsupport (Δ g) ⊆ closedBall 0 t := by
     refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
     rw [mem_closedBall_zero_iff]
