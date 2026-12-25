@@ -1,7 +1,7 @@
 # M06 — The Poisson process
 File `Poisson.lean`. Source: Tau Ceti `Probability/PointProcess/Poisson/{Basic,Construction,Independence,Simplicity,IntegerValued,Intensity}`, `MeasureTheory/Measure/IntegerValued/Atomic`.
 * `isPoissonProcess_iff`: the definition of `Defs.lean` has the text of `IsPoissonRandomMeasure`; `Iff.rfl`, or the constructor field by field.
-* `exists_isPoissonProcess`: `isPoissonRandomMeasure_poissonLaw`. `sigmaFinite_intensity`: `SigmaFinite.withDensity_ofReal` for the restricted volume.
+* `exists_isPoissonProcess`: `P = Λ.poissonLaw`, `isPoissonRandomMeasure_poissonLaw`. `sigmaFinite_intensity`: `SigmaFinite.withDensity_ofReal` for the restricted volume.
 * `isProbabilityMeasure`: apply the definition to `n = 1`, `A = ∅`: a random variable has a law that is a probability (`HasLaw`), and the image measure of `P` has the mass of `P`. Or Tau Ceti.
 * `lintegral_apply`: Tau Ceti `IsPoissonRandomMeasure.lintegral_apply` (also for `Λ E = ∞`).
 * `lintegral_lintegral`: `Measure.lintegral_bind`-type: `f ↦ ∫∫f dN dP` and `∫f dΛ` agree on indicators, are additive and pass to monotone limits: `Measurable.ennreal_induction`; or `Measure.bind P N = Λ` by `Measure.ext` and `lintegral_bind`.

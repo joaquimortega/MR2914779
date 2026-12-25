@@ -17,13 +17,10 @@ namespace Filter end Filter
 namespace MeasureTheory end MeasureTheory
 namespace Metric end Metric
 namespace NNReal end NNReal
-namespace Nat end Nat
 namespace Pointwise end Pointwise
 namespace ProbabilityTheory end ProbabilityTheory
-namespace Real end Real
 namespace Set end Set
 namespace TauCeti end TauCeti
-namespace TauCeti.Probability end TauCeti.Probability
 namespace Topology end Topology
 
 run_cmd do
@@ -258,159 +255,6 @@ end
 end
 
 run_cmd do
-  let source := `TauCeti.MeasureTheory.Group.Convolution.Power
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-noncomputable section
-
-open MeasureTheory ProbabilityTheory
-
-open scoped ENNReal MeasureTheory
-
-namespace MeasureTheory.Measure
-
-section
-
-variable {α : Type*} [MeasurableSpace α] [Monoid α]
-
-end
-
-section
-
-end
-
-end MeasureTheory.Measure
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Probability.Distributions.CompoundPoisson.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-noncomputable section
-
-open MeasureTheory ProbabilityTheory Real Set
-
-open scoped ENNReal NNReal Nat MeasureTheory
-
-namespace TauCeti.Probability
-
-variable {α : Type*} [MeasurableSpace α] [AddMonoid α]
-
-/-- The compound Poisson law with rate `r` and jump measure `μ`: mix the convolution powers of
-`μ` against a Poisson-distributed number of jumps. -/
-def compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) : Measure α :=
-  (poissonMeasure r).bind μ.convolutionPower
-
-end TauCeti.Probability
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Probability.PointProcess.Poisson.Finite
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open MeasureTheory ProbabilityTheory Set
-
-open scoped ENNReal NNReal
-
-namespace TauCeti.Probability
-
-variable {X : Type*} [MeasurableSpace X]
-
-/-- The law of a Poisson number of independent locations with probability law `Q`, retaining
-multiplicities; `r` is the mean of the Poisson count. It specializes `compoundPoissonMeasure`
-to Dirac-measure jumps. For non-probability `Q`, this still denotes the convolution-power mixture,
-not necessarily a probability measure. -/
-noncomputable def finitePoissonLaw (r : ℝ≥0) (Q : Measure X) : Measure (Measure X) :=
-  compoundPoissonMeasure r (Q.map Measure.dirac)
-
-end TauCeti.Probability
-
-namespace MeasureTheory.Measure
-
-open TauCeti.Probability
-
-variable {X : Type*} [MeasurableSpace X]
-
-/-- Use the total mass of `μ` as Poisson rate and its normalization as location law.
-For finite `μ`, this samples with intensity `μ`. Zero or infinite total mass gives the empty
-configuration; the intensity identities below require finite mass. -/
-noncomputable def finitePoissonLawOf (μ : Measure X) : Measure (Measure X) :=
-  finitePoissonLaw (μ univ).toNNReal ((μ univ)⁻¹ • μ)
-
-end MeasureTheory.Measure
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Probability.PointProcess.Poisson.Construction
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-noncomputable section
-
-open ProbabilityTheory Set
-
-open TauCeti.Probability
-
-open scoped ENNReal NNReal
-
-namespace MeasureTheory.Measure
-
-variable {X : Type*} [MeasurableSpace X]
-
-/-- The finite intensity on the `n`th piece of the disjointed spanning partition used
-by `poissonLaw`. -/
-def poissonPiece (Λ : Measure X) [SigmaFinite Λ] (n : ℕ) : Measure X :=
-  Λ.restrict (disjointed (spanningSets Λ) n)
-
-private abbrev poissonPieceLaw (Λ : Measure X) [SigmaFinite Λ] (n : ℕ) :=
-  (Λ.poissonPiece n).finitePoissonLawOf
-
-/-- Sample independently on the finite pieces of a measurable partition of `Λ`, then
-superpose the samples. The rate on each piece is its mass, including zero-mass pieces. -/
-def poissonLaw (Λ : Measure X) [SigmaFinite Λ] : Measure (Measure X) :=
-  (Measure.infinitePi (poissonPieceLaw Λ)).map Measure.sum
-
-end MeasureTheory.Measure
-
-end
-
-end
-
-end
-
-run_cmd do
   let source := `PercolationDiffusion.Poisson
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -428,9 +272,10 @@ namespace PD
 variable {d : ℕ} {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] {P : Measure Ω}
   {N : Ω → Measure X} {Λ : Measure X}
 
-/-- **Existence of the Poisson process** with a given σ-finite mean measure. -/
+/-- **Existence of the Poisson process** with a given σ-finite mean measure: there is a probability
+measure `P` on the space of the measures on `X` for which the identity is such a process. -/
 theorem exists_isPoissonProcess (Λ : Measure X) [SigmaFinite Λ] :
-    IsPoissonProcess Λ.poissonLaw id Λ := by
+    ∃ P : Measure (Measure X), IsPoissonProcess P id Λ := by
   sorry
 
 end PD

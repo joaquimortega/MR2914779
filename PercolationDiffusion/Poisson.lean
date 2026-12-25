@@ -36,9 +36,10 @@ theorem isPoissonProcess_iff :
     IsPoissonProcess P N Λ ↔ TauCeti.Probability.IsPoissonRandomMeasure P N Λ := by
   sorry
 
-/-- **Existence of the Poisson process** with a given σ-finite mean measure. -/
+/-- **Existence of the Poisson process** with a given σ-finite mean measure: there is a probability
+measure `P` on the space of the measures on `X` for which the identity is such a process. -/
 theorem exists_isPoissonProcess (Λ : Measure X) [SigmaFinite Λ] :
-    IsPoissonProcess Λ.poissonLaw id Λ := by
+    ∃ P : Measure (Measure X), IsPoissonProcess P id Λ := by
   sorry
 
 /-- The mean measure with a nonnegative real density is σ-finite. -/
